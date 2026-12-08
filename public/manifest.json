@@ -1,0 +1,17 @@
+{
+  "short_name": "卡數提提你",
+  "name": "卡數提提你 — 信用卡每月還款提醒",
+  "description": "每月信用卡還款期倒數提醒、已還金額記錄及各卡統計 App",
+  "start_url": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "./favicon.ico",
+      "sizes": "48x48 32x32 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}
