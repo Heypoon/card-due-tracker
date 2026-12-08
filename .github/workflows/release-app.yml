@@ -28,14 +28,29 @@ jobs:
       - name: 安裝依賴套件
         run: npm install --legacy-peer-deps
 
-      - name: 匯出 Expo Web 手機版
+      - name: 匯出 Expo Web 手機版並加入 iOS/Android 全螢幕桌面標籤
         env:
           EXPO_BASE_URL: /${{ github.event.repository.name }}
         run: |
           npx expo export --platform web
           cp public/manifest.json dist/manifest.json || true
+          node -e '
+            const fs = require("fs");
+            let html = fs.readFileSync("dist/index.html", "utf8");
+            const pwaTags = `
+              <link rel="manifest" href="/card-due-tracker/manifest.json" />
+              <meta name="apple-mobile-web-app-capable" content="yes" />
+              <meta name="mobile-web-app-capable" content="yes" />
+              <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+              <meta name="apple-mobile-web-app-title" content="卡數提提你" />
+            `;
+            html = html.replace("</head>", pwaTags + "</head>");
+            fs.writeFileSync("dist/index.html", html);
+          '
 
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -69,6 +84,9 @@ jobs:
 
       - name: 編譯 Android APK 安裝檔
         working-directory: android
+        env:
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a,armeabi-v7a
+          GRADLE_OPTS: -Xmx4g -XX:MaxMetaspaceSize=1g
         run: ./gradlew assembleRelease --no-daemon
 
       - name: 重新命名 APK 檔案
@@ -87,4 +105,4 @@ jobs:
           gh release delete latest-apk --yes --cleanup-tag || true
           gh release create latest-apk ./card-due-tracker.apk \
             --title "卡數提提你 Android 安裝包 (含桌面 Widget)" \
-            --notes "喺 Android 電話直接點擊下方 card-due-tracker.apk 即可下載安裝，安裝後長按手機桌面即可加入小/中尺寸「卡數提提你」Widget！"
+            --notes "📱 Android 電話直接點擊下方 **card-due-tracker.apk** 即可下載安裝！安裝後長按手機桌面 → 小工具 (Widgets) → 即可加入小尺寸(2×2)或中尺寸(4×2)「卡數提提你」Widget。"

@@ -1,4 +1,4 @@
-# 📱 卡數提提你 (CardDue Tracker) — 點樣裝落電話？（免寫 Code 傻瓜教學）
+# 📱 卡數提提你 (CardDue Tracker) — 手機一鍵下載與安裝指南
 
 專為經常忘記交卡數而設嘅信用卡還款提醒 App：
 - 桌面小/中尺寸 **Widget** 列出「尚未還款」信用卡及剩餘日數（逾期紅字警示）
@@ -8,42 +8,45 @@
 
 ---
 
-## 方法一：Android 電話（最簡單・唔使電腦・直接下載 APK 安裝）
+## 🚀 方法一：Android 電話（直接下載 `.apk` 安裝 + 桌面 Widget）
 
-本專案已內置 **GitHub 自動雲端打包**（`.github/workflows/release-app.yml`），推上 GitHub 後約 5–8 分鐘就會自動打包好 `.apk` 安裝檔：
-
-1. 用你部 **Android 電話** 打開呢個 GitHub Repository 頁面。
-2. 點擊頁面入面嘅 **「Releases」（發佈版本）** → 點擊下載 **`card-due-tracker.apk`**。
-3. 下載完直接點擊檔案撳 **「安裝」**（如手機提示「允許安裝未知應用程式」，按允許即可）。
-4. **加入桌面 Widget**：喺 Android 電話桌面空白位長按 → 點選 **「小工具 (Widgets)」** → 搵到 **「卡數提提你（小尺寸 2×2 / 中尺寸 4×2）」** 拖落桌面就完成！
+1. 用你部 **Android 電話** 點擊呢條連結：  
+   👉 **[點此下載最新 Android 安裝檔 (`card-due-tracker.apk`)](https://github.com/Heypoon/card-due-tracker/releases/latest)**  
+   *(喺頁面最底「Assets」下面撳 `card-due-tracker.apk` 即可下載)*
+2. 下載完直接點擊檔案撳 **「安裝」**（如手機提示「允許從此來源安裝未知應用程式」，按允許即可）。
+3. **加入電話桌面 Widget**：
+   - 喺 Android 電話桌面空白位 **長按** → 點選 **「小工具 (Widgets)」**
+   - 搵到 **「卡數提提你」**，揀 **小尺寸 (2×2)** 或 **中尺寸 (4×2)** 拖落桌面即完成！
 
 ---
 
-## 方法二：iPhone (iOS) 電話
+## 🍎 方法二：iPhone (iOS) 電話
 
-因為 Apple 系統限制 iPhone **唔可以** 好似 Android 咁直接喺網頁下載安裝檔（`.apk`），你可以揀以下其中一種最方便你嘅方法：
+因為 Apple 限制 iPhone 唔可以直接喺網頁裝 `.apk`，你可以揀以下最方便嘅方式：
 
-### 選項 A：免電腦、免收費、10 秒即裝落 iPhone 主畫面（網頁版 PWA）
-GitHub 會自動幫你發佈一個專屬手機版網址（`https://<你嘅GitHub帳號>.github.io/card-due-tracker/`）：
-1. 用 iPhone 嘅 **Safari** 瀏覽器打開該網址（喺 GitHub 右側 `Deployments / github-pages` 可以搵到條 Link）。
+### 選項 A：免電腦、10 秒直接加落 iPhone 主畫面（全螢幕手機版）
+1. 用 iPhone 嘅 **Safari** 瀏覽器打開呢條專屬網址：  
+   👉 **[https://heypoon.github.io/card-due-tracker/](https://heypoon.github.io/card-due-tracker/)**
 2. 點擊 Safari 底部中間嘅 **「分享」掣（方框向上箭嘴 ⬆️）**。
-3. 向下拉揀 **「加入主畫面 (Add to Home Screen)」** → 撳右上角 **「新增」**。
-4. 你部 iPhone 桌面就會出現 **「卡數提提你」App 圖示**，打開係全螢幕 App，所有信用卡同還款統計都會自動儲存在你部 iPhone 入面！
+3. 向下拉點選 **「加入主畫面 (Add to Home Screen)」** → 撳右上角 **「新增」**。
+4. 你部 iPhone 桌面就會出現 **「卡數提提你」App 圖示**，打開係全螢幕 App，所有信用卡同還款統計都會自動儲存在你部 iPhone 本機入面！
 
-### 選項 B：安裝包含「iPhone 原生桌面 WidgetKit 小工具 + 推送通知」完整版
-如果你想喺 iPhone 桌面擺放 iOS 原生小/中尺寸 Widget（需要一部 Mac 電腦 + 免費 Apple ID）：
-1. 喺呢個 GitHub 頁右上角撳綠色 **`<> Code`** 掣 → 揀 **`Download ZIP`** 下載並解壓縮。
-2. 打開 [app.json](./app.json) 加入你嘅 `appleTeamId`，喺 Mac 終端機該資料夾輸入 `npm install && npx expo prebuild --platform ios`。
-3. 雙擊打開 `ios` 資料夾入面嘅 `.xcworkspace`（用免費 Xcode 打開），用充電線插住你部 iPhone，撳左上角 **▶ Play** 掣就會直接裝落你部 iPhone，之後長按 iPhone 桌面 → 左上角 **「＋」** 就可以加入「卡數提提你」小/中尺寸 Widget！
+### 選項 B：安裝包含「iPhone 原生桌面 WidgetKit 小工具 + 推送通知」完整版（需 Mac 電腦）
+如果你想喺 iPhone 桌面擺放 iOS 原生小/中尺寸 Widget：
+1. 喺本頁右上角撳綠色 **`<> Code`** 掣 → 揀 **`Download ZIP`** 下載去 Mac 並解壓縮。
+2. 打開 [`app.json`](./app.json) 加入你嘅 Apple Team ID（`"appleTeamId": "XXXXXXXXXX"`），喺 Mac 終端機該資料夾執行：
+   ```bash
+   npm install --legacy-peer-deps
+   npx expo prebuild --platform ios
+   ```
+3. 用免費 **Xcode** 打開 `ios` 資料夾入面嘅 `.xcworkspace`，用充電線連住你部 iPhone，撳左上角 **▶ Play** 掣即可裝落 iPhone。之後長按 iPhone 桌面 → 左上角 **「＋」** → 搜尋 **「卡數提提你」** 即可加入小/中尺寸桌面 Widget！
 
 ---
 
-## 進階（工程師本地開發指令）
-
-如需喺電腦本地修改或測試程式碼：
+## 開發者本地測試指令
 
 ```bash
-npm install
+npm install --legacy-peer-deps
 npm test
 npm run typecheck
 npx expo start
