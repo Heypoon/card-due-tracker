@@ -18,6 +18,7 @@ import { PayCardModal } from './src/components/PayCardModal';
 import { ReminderSettingsView } from './src/components/ReminderSettingsView';
 import { StatsAndHistoryView } from './src/components/StatsAndHistoryView';
 import { WidgetPreviewAndGuideView } from './src/components/WidgetPreviewAndGuideView';
+import { CreditCardVisual } from './src/data/hkCardCatalog';
 import {
   buildUpcomingReminders,
   configureNotificationForegroundHandler,
@@ -58,7 +59,6 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('cards');
 
-  // Modals state
   const [payModalState, setPayModalState] = useState<{
     visible: boolean;
     card: CreditCard | null;
@@ -82,7 +82,6 @@ export default function App() {
   const [widgetSyncFeedback, setWidgetSyncFeedback] = useState('');
   const [settingsStatusBanner, setSettingsStatusBanner] = useState('');
 
-  // Load persisted data on startup
   useEffect(() => {
     configureNotificationForegroundHandler();
 
@@ -98,7 +97,6 @@ export default function App() {
     })();
   }, []);
 
-  // Refresh reference date & home screen widgets whenever app comes back to foreground (handles new day / new month auto-reset!)
   useEffect(() => {
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
@@ -108,14 +106,12 @@ export default function App() {
     return () => sub.remove();
   }, []);
 
-  // Sync native widgets & scheduled 3d/1d/0d notifications whenever cards, payments, or settings change
   useEffect(() => {
     if (loading) return;
     void syncHomeScreenWidgets(cards, payments);
     void syncScheduledNotifications(cards, payments, settings);
   }, [loading, cards, payments, settings]);
 
-  // Derived statuses, widget snapshot, statistics, and reminder schedule
   const { unpaid, paid } = useMemo(
     () => getAllCardStatuses(cards, payments, now),
     [cards, payments, now]
@@ -136,7 +132,6 @@ export default function App() {
     [cards, payments, settings, now]
   );
 
-  // Handlers
   const openMarkPaidModal = useCallback(
     (card: CreditCard, cycleKey: string) => {
       const existing = findPaymentForCycle(payments, card.id, cycleKey);
@@ -334,7 +329,7 @@ export default function App() {
           <View style={{ flex: 1 }}>
             <Text style={[styles.appTitle, { color: palette.text }]}>卡數提提你</Text>
             <Text style={[styles.appSubtitle, { color: palette.textMuted }]}>
-              {now.getFullYear()}年{now.getMonth() + 1}月{now.getDate()}日 · 每月新週期自動重設未還狀態
+              {now.getFullYear()}年{now.getMonth() + 1}月{now.getDate()}日 · 每月新週期自動重設
             </Text>
           </View>
           <Pressable
@@ -368,7 +363,7 @@ export default function App() {
                   <Text
                     style={{
                       fontSize: 18,
-                      fontWeight: '700',
+                      fontWeight: '800',
                       color: overdueCount > 0 ? palette.danger : palette.text,
                     }}
                   >
@@ -386,7 +381,7 @@ export default function App() {
                   ]}
                 >
                   <Text style={{ fontSize: 12, color: palette.textMuted }}>今期已還</Text>
-                  <Text style={{ fontSize: 18, fontWeight: '700', color: palette.success }}>
+                  <Text style={{ fontSize: 18, fontWeight: '800', color: palette.success }}>
                     {paid.length} 張
                   </Text>
                 </View>
@@ -399,7 +394,7 @@ export default function App() {
                 >
                   <Text style={{ fontSize: 12, color: palette.textMuted }}>本月已還總額</Text>
                   <Text
-                    style={{ fontSize: 16, fontWeight: '700', color: palette.text }}
+                    style={{ fontSize: 16, fontWeight: '800', color: palette.text }}
                     numberOfLines={1}
                   >
                     {formatCurrency(stats.thisMonthTotal, settings.currencySymbol)}
@@ -407,7 +402,7 @@ export default function App() {
                 </View>
               </View>
 
-              {/* Section 1: Unpaid Cards (shown on Home Screen Widget) */}
+              {/* Section 1: Unpaid Cards */}
               <View style={styles.sectionBlock}>
                 <View style={styles.sectionHeaderRow}>
                   <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>
@@ -462,26 +457,29 @@ export default function App() {
                           {
                             backgroundColor: palette.card,
                             borderColor: isOverdueOrToday ? palette.danger : palette.border,
+                            borderWidth: isOverdueOrToday ? 1.5 : 1,
                           },
                         ]}
                       >
                         <View style={styles.cardRowTop}>
-                          <View
-                            style={[styles.accentBar, { backgroundColor: item.card.color }]}
+                          <CreditCardVisual
+                            bank={item.card.bank}
+                            name={item.card.name}
+                            last4={item.card.last4}
+                            color={item.card.color}
+                            size="mini"
                           />
                           <View style={{ flex: 1, gap: 4 }}>
                             <View style={styles.titleLine}>
-                              <Text style={[styles.cardTitle, { color: palette.text }]}>
+                              <Text
+                                style={[styles.cardTitle, { color: palette.text }]}
+                                numberOfLines={1}
+                              >
                                 {item.card.bank} {item.card.name}
                               </Text>
-                              {item.card.last4 ? (
-                                <Text style={{ fontSize: 12, color: palette.textMuted }}>
-                                  •••• {item.card.last4}
-                                </Text>
-                              ) : null}
                               <View style={[styles.statusPill, { backgroundColor: badgeBg }]}>
                                 <Text
-                                  style={{ fontSize: 12, fontWeight: '700', color: badgeFg }}
+                                  style={{ fontSize: 11, fontWeight: '800', color: badgeFg }}
                                 >
                                   {item.countdownText}
                                 </Text>
@@ -489,11 +487,12 @@ export default function App() {
                             </View>
 
                             <Text style={{ fontSize: 12, color: palette.textMuted }}>
-                              帳單期：{item.cycleKey} · 每月 {item.card.dueDay} 號還款（本期到期日：
+                              到期日：
                               <Text style={{ fontWeight: '700', color: palette.text }}>
                                 {item.dueDateLabel}
                               </Text>
-                              ）
+                              {item.card.last4 ? ` · •••• ${item.card.last4}` : ''} · 帳單{' '}
+                              {item.cycleKey}
                             </Text>
                           </View>
                         </View>
@@ -511,7 +510,7 @@ export default function App() {
                             <Text
                               style={{ fontSize: 12, fontWeight: '600', color: palette.textMuted }}
                             >
-                              編輯設定
+                              設定
                             </Text>
                           </Pressable>
 
@@ -526,7 +525,7 @@ export default function App() {
                                 color: palette.primaryTextOnPrimary,
                               }}
                             >
-                              標記已還 + 記錄金額
+                              標記已還 + 記帳
                             </Text>
                           </Pressable>
                         </View>
@@ -560,31 +559,37 @@ export default function App() {
                         { backgroundColor: palette.card, borderColor: palette.border },
                       ]}
                     >
-                      <View style={{ flex: 1, gap: 4 }}>
-                        <View style={styles.titleLine}>
-                          <View
-                            style={[styles.smallColorDot, { backgroundColor: item.card.color }]}
-                          />
-                          <Text style={{ fontSize: 14, fontWeight: '700', color: palette.text }}>
-                            {item.card.bank} {item.card.name}
-                          </Text>
-                          <View
-                            style={[styles.statusPill, { backgroundColor: palette.successSoft }]}
-                          >
-                            <Text
-                              style={{ fontSize: 12, fontWeight: '700', color: palette.success }}
-                            >
-                              ✓ 已還{' '}
-                              {formatCurrency(item.payment?.amount ?? 0, settings.currencySymbol)}
+                      <View style={styles.cardRowTop}>
+                        <CreditCardVisual
+                          bank={item.card.bank}
+                          name={item.card.name}
+                          last4={item.card.last4}
+                          color={item.card.color}
+                          size="mini"
+                        />
+                        <View style={{ flex: 1, gap: 4 }}>
+                          <View style={styles.titleLine}>
+                            <Text style={{ fontSize: 14, fontWeight: '700', color: palette.text }}>
+                              {item.card.bank} {item.card.name}
                             </Text>
+                            <View
+                              style={[styles.statusPill, { backgroundColor: palette.successSoft }]}
+                            >
+                              <Text
+                                style={{ fontSize: 11, fontWeight: '800', color: palette.success }}
+                              >
+                                ✓ 已還{' '}
+                                {formatCurrency(item.payment?.amount ?? 0, settings.currencySymbol)}
+                              </Text>
+                            </View>
                           </View>
-                        </View>
 
-                        <Text style={{ fontSize: 12, color: palette.textMuted }}>
-                          還款日期：{item.payment?.paidAt}
-                          {item.payment?.note ? ` · ${item.payment.note}` : ''} · 下期到期日：
-                          {item.nextDueDateLabel}（自動重設）
-                        </Text>
+                          <Text style={{ fontSize: 12, color: palette.textMuted }}>
+                            還款日：{item.payment?.paidAt}
+                            {item.payment?.note ? ` · ${item.payment.note}` : ''} · 下期：
+                            {item.nextDueDateLabel}
+                          </Text>
+                        </View>
                       </View>
 
                       <View style={styles.paidBtnsRow}>
@@ -766,7 +771,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   appTitle: {
-    fontSize: 19,
+    fontSize: 20,
     fontWeight: '800',
     letterSpacing: -0.3,
   },
@@ -821,14 +826,8 @@ const styles = StyleSheet.create({
   },
   cardRowTop: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-  },
-  accentBar: {
-    width: 5,
-    height: 40,
-    borderRadius: 99,
-    marginTop: 2,
+    alignItems: 'center',
+    gap: 12,
   },
   titleLine: {
     flexDirection: 'row',
@@ -867,11 +866,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 13,
     gap: 10,
-  },
-  smallColorDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 99,
   },
   paidBtnsRow: {
     flexDirection: 'row',

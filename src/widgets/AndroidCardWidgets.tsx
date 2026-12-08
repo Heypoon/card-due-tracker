@@ -5,7 +5,19 @@ import { WidgetCardItem, WidgetSharedPayload } from '../types/models';
 export const ANDROID_WIDGET_NAMES = {
   SMALL: 'CardDueSmall',
   MEDIUM: 'CardDueMedium',
+  STRIP: 'CardDueStrip',
 } as const;
+
+export interface StripCardItem {
+  id: string;
+  bank: string;
+  name: string;
+  color: string;
+  dueDateLabel: string;
+  countdownText: string;
+  daysRemaining: number;
+  isPaid: boolean;
+}
 
 interface WidgetProps {
   payload: WidgetSharedPayload;
@@ -61,10 +73,6 @@ function getUrgencyColors(item: WidgetCardItem, palette: ReturnType<typeof getPa
   return { bg: palette.neutralPillBg, text: palette.textPrimary };
 }
 
-/**
- * Small (2x2) Android Home Screen Widget
- * Shows total unpaid count, top most-urgent unpaid card with red overdue warning, and 2nd card preview.
- */
 export function CardDueSmallWidget({ payload, theme = 'light' }: WidgetProps): React.JSX.Element {
   const p = getPalette(theme);
 
@@ -129,7 +137,6 @@ export function CardDueSmallWidget({ payload, theme = 'light' }: WidgetProps): R
         borderColor: p.border,
       }}
     >
-      {/* Header */}
       <FlexWidget
         style={{
           width: 'match_parent',
@@ -158,7 +165,6 @@ export function CardDueSmallWidget({ payload, theme = 'light' }: WidgetProps): R
         </FlexWidget>
       </FlexWidget>
 
-      {/* Most Urgent Card Box */}
       <FlexWidget
         style={{
           width: 'match_parent',
@@ -193,7 +199,6 @@ export function CardDueSmallWidget({ payload, theme = 'light' }: WidgetProps): R
         </FlexWidget>
       </FlexWidget>
 
-      {/* Footer / 2nd Card */}
       {top2 ? (
         <FlexWidget
           style={{
@@ -225,10 +230,6 @@ export function CardDueSmallWidget({ payload, theme = 'light' }: WidgetProps): R
   );
 }
 
-/**
- * Medium (4x2) Android Home Screen Widget
- * Lists unpaid credit cards sorted by due date countdown with red overdue alerts.
- */
 export function CardDueMediumWidget({ payload, theme = 'light' }: WidgetProps): React.JSX.Element {
   const p = getPalette(theme);
 
@@ -296,7 +297,6 @@ export function CardDueMediumWidget({ payload, theme = 'light' }: WidgetProps): 
         borderColor: p.border,
       }}
     >
-      {/* Top Bar */}
       <FlexWidget
         style={{
           width: 'match_parent',
@@ -332,7 +332,6 @@ export function CardDueMediumWidget({ payload, theme = 'light' }: WidgetProps): 
         />
       </FlexWidget>
 
-      {/* Unpaid Rows */}
       <FlexWidget style={{ width: 'match_parent', flexDirection: 'column', flexGap: 5 }}>
         {visibleItems.map((item) => {
           const badge = getUrgencyColors(item, p);
@@ -382,7 +381,6 @@ export function CardDueMediumWidget({ payload, theme = 'light' }: WidgetProps): 
         })}
       </FlexWidget>
 
-      {/* Footer */}
       <FlexWidget
         style={{
           width: 'match_parent',
@@ -401,6 +399,167 @@ export function CardDueMediumWidget({ payload, theme = 'light' }: WidgetProps): 
         />
         <TextWidget text="點擊記錄還款 →" style={{ fontSize: 11, color: p.primaryText }} />
       </FlexWidget>
+    </FlexWidget>
+  );
+}
+
+/**
+ * 4x1 Android Home Screen Widget
+ * Shows ALL credit cards (unpaid + paid) in a horizontal 2-per-page strip with ◀ / ▶ paging buttons.
+ */
+export function CardDueStripWidget({
+  allCards,
+  page,
+  theme = 'light',
+}: {
+  allCards: StripCardItem[];
+  page: number;
+  theme?: 'light' | 'dark';
+}): React.JSX.Element {
+  const p = getPalette(theme);
+  const pageSize = 2;
+  const totalPages = Math.max(1, Math.ceil(allCards.length / pageSize));
+  const safePage = ((page % totalPages) + totalPages) % totalPages;
+  const visible = allCards.slice(safePage * pageSize, safePage * pageSize + pageSize);
+
+  return (
+    <FlexWidget
+      style={{
+        height: 'match_parent',
+        width: 'match_parent',
+        backgroundColor: p.surface,
+        borderRadius: 18,
+        paddingHorizontal: 8,
+        paddingVertical: 6,
+        flexDirection: 'row',
+        alignItems: 'center',
+        flexGap: 6,
+        borderWidth: 1,
+        borderColor: p.border,
+      }}
+    >
+      {totalPages > 1 ? (
+        <FlexWidget
+          clickAction="STRIP_PREV"
+          style={{
+            width: 24,
+            height: 'match_parent',
+            backgroundColor: p.cardRow,
+            borderRadius: 10,
+            justifyContent: 'center',
+            alignItems: 'center',
+          }}
+        >
+          <TextWidget text="◀" style={{ fontSize: 11, fontWeight: 'bold', color: p.textMuted }} />
+        </FlexWidget>
+      ) : null}
+
+      <FlexWidget
+        clickAction="OPEN_APP"
+        style={{
+          flex: 1,
+          height: 'match_parent',
+          flexDirection: 'row',
+          alignItems: 'center',
+          flexGap: 6,
+        }}
+      >
+        {visible.length === 0 ? (
+          <TextWidget
+            text="尚未新增信用卡，點擊新增"
+            style={{ fontSize: 12, color: p.textMuted }}
+          />
+        ) : (
+          visible.map((item) => {
+            const badgeBg = item.isPaid
+              ? p.cardRow
+              : item.daysRemaining <= 0
+              ? p.dangerBg
+              : item.daysRemaining <= 3
+              ? p.warnBg
+              : p.neutralPillBg;
+            const badgeFg = item.isPaid
+              ? p.successText
+              : item.daysRemaining <= 0
+              ? p.dangerText
+              : item.daysRemaining <= 3
+              ? p.warnText
+              : p.textPrimary;
+
+            return (
+              <FlexWidget
+                key={item.id}
+                style={{
+                  flex: 1,
+                  height: 'match_parent',
+                  backgroundColor: p.cardRow,
+                  borderRadius: 11,
+                  paddingHorizontal: 8,
+                  paddingVertical: 5,
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  borderLeftWidth: 3,
+                  borderLeftColor: toHex(item.color),
+                }}
+              >
+                <TextWidget
+                  text={`${item.bank} ${item.name}`}
+                  style={{ fontSize: 11, fontWeight: 'bold', color: p.textPrimary }}
+                  maxLines={1}
+                  truncate="END"
+                />
+                <FlexWidget
+                  style={{
+                    width: 'match_parent',
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  <TextWidget
+                    text={item.dueDateLabel}
+                    style={{ fontSize: 10, color: p.textMuted }}
+                  />
+                  <FlexWidget
+                    style={{
+                      backgroundColor: badgeBg,
+                      paddingHorizontal: 5,
+                      paddingVertical: 1,
+                      borderRadius: 5,
+                    }}
+                  >
+                    <TextWidget
+                      text={item.isPaid ? '✓ 已還' : item.countdownText}
+                      style={{ fontSize: 10, fontWeight: 'bold', color: badgeFg }}
+                    />
+                  </FlexWidget>
+                </FlexWidget>
+              </FlexWidget>
+            );
+          })
+        )}
+      </FlexWidget>
+
+      {totalPages > 1 ? (
+        <FlexWidget
+          clickAction="STRIP_NEXT"
+          style={{
+            width: 28,
+            height: 'match_parent',
+            backgroundColor: p.cardRow,
+            borderRadius: 10,
+            flexDirection: 'column',
+            justifyContent: 'center',
+            alignItems: 'center',
+          }}
+        >
+          <TextWidget text="▶" style={{ fontSize: 11, fontWeight: 'bold', color: p.textMuted }} />
+          <TextWidget
+            text={`${safePage + 1}/${totalPages}`}
+            style={{ fontSize: 9, color: p.textMuted }}
+          />
+        </FlexWidget>
+      ) : null}
     </FlexWidget>
   );
 }

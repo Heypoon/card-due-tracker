@@ -1,7 +1,30 @@
 import WidgetKit
 import SwiftUI
+import AppIntents
 
 private let appGroupId = "group.com.antigravity.cardduetracker"
+
+@available(iOS 17.0, *)
+struct PrevCardPageIntent: AppIntent {
+    static var title: LocalizedStringResource = "上一頁信用卡"
+    func perform() async throws -> some IntentResult {
+        let defaults = UserDefaults(suiteName: appGroupId)
+        let current = defaults?.integer(forKey: "widget_ios_page") ?? 0
+        defaults?.set(max(0, current - 1), forKey: "widget_ios_page")
+        return .result()
+    }
+}
+
+@available(iOS 17.0, *)
+struct NextCardPageIntent: AppIntent {
+    static var title: LocalizedStringResource = "下一頁信用卡"
+    func perform() async throws -> some IntentResult {
+        let defaults = UserDefaults(suiteName: appGroupId)
+        let current = defaults?.integer(forKey: "widget_ios_page") ?? 0
+        defaults?.set(current + 1, forKey: "widget_ios_page")
+        return .result()
+    }
+}
 
 struct SharedCreditCard: Codable, Identifiable {
     let id: String
@@ -39,15 +62,13 @@ struct CardDueEntry: TimelineEntry {
     let items: [UnpaidWidgetRow]
 }
 
-// MARK: - Billing Cycle & Auto-Reset Resolver (runs natively at midnight even without opening the app)
-
 enum CycleCalculator {
     static func cycleKey(year: Int, month: Int) -> String {
         String(format: "%04d-%02d", year, month)
     }
 
     static func shiftMonth(year: Int, month: Int, delta: Int) -> (year: Int, month: Int, key: String) {
-        var comps = DateComponents(year: year, month: month + delta, day: 1)
+        let comps = DateComponents(year: year, month: month + delta, day: 1)
         let cal = Calendar.current
         let d = cal.date(from: comps) ?? Date()
         let ny = cal.component(.year, from: d)
@@ -89,7 +110,6 @@ enum CycleCalculator {
         var unpaidRows: [UnpaidWidgetRow] = []
 
         for card in cards {
-            // 1. Overdue carry-over from previous month
             if card.createdCycle <= prev.key && !isPaid(cardId: card.id, cycleKey: prev.key, payments: payments) {
                 let prevDue = dueDate(forCycle: prev.key, dueDay: card.dueDay)
                 let prevDiff = diffDays(from: referenceDate, to: prevDue)
@@ -99,7 +119,6 @@ enum CycleCalculator {
                 }
             }
 
-            // 2. Current month check
             let currDue = dueDate(forCycle: currKey, dueDay: card.dueDay)
             let currDiff = diffDays(from: referenceDate, to: currDue)
             if !isPaid(cardId: card.id, cycleKey: currKey, payments: payments) {
@@ -107,7 +126,6 @@ enum CycleCalculator {
                 continue
             }
 
-            // 3. Early-month next cycle auto-reset within 10 days after current due date passed
             let nextDue = dueDate(forCycle: next.key, dueDay: card.dueDay)
             let nextDiff = diffDays(from: referenceDate, to: nextDue)
             if currDiff < 0 && nextDiff <= 10 && !isPaid(cardId: card.id, cycleKey: next.key, payments: payments) {
@@ -151,8 +169,6 @@ enum CycleCalculator {
     }
 }
 
-// MARK: - Timeline Provider
-
 struct CardDueProvider: TimelineProvider {
     func placeholder(in context: Context) -> CardDueEntry {
         CardDueEntry(
@@ -174,7 +190,6 @@ struct CardDueProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<CardDueEntry>) -> Void) {
         let now = Date()
         let entry = loadLiveEntry(for: now)
-        // Schedule automatic refresh right after midnight so countdowns & monthly auto-resets happen automatically
         let cal = Calendar.current
         let tomorrow = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now)) ?? now.addingTimeInterval(3600)
         let refreshTime = tomorrow.addingTimeInterval(60)
@@ -203,8 +218,6 @@ struct CardDueProvider: TimelineProvider {
         return CycleCalculator.buildEntry(referenceDate: date, cards: cards, payments: payments)
     }
 }
-
-// MARK: - SwiftUI Views (Small & Medium)
 
 extension Color {
     init(hex: String) {
@@ -332,6 +345,14 @@ struct MediumCardDueView: View {
     let entry: CardDueEntry
 
     var body: some View {
+        let pageSize = 3
+        let totalPages = max(1, Int(ceil(Double(entry.items.count) / Double(pageSize))))
+        let rawPage = UserDefaults(suiteName: appGroupId)?.integer(forKey: "widget_ios_page") ?? 0
+        let safePage = rawPage % totalPages
+        let startIdx = safePage * pageSize
+        let endIdx = min(startIdx + pageSize, entry.items.count)
+        let pageItems = entry.items.isEmpty ? [] : Array(entry.items[startIdx..<endIdx])
+
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("尚未還款信用卡")
@@ -368,7 +389,7 @@ struct MediumCardDueView: View {
                 Spacer()
             } else {
                 VStack(spacing: 5) {
-                    ForEach(Array(entry.items.prefix(3))) { item in
+                    ForEach(pageItems) { item in
                         HStack(spacing: 6) {
                             Circle()
                                 .fill(Color(hex: item.colorHex))
@@ -398,9 +419,25 @@ struct MediumCardDueView: View {
                 Spacer(minLength: 0)
 
                 HStack {
-                    Text(entry.unpaidCount > 3 ? "另有 \(entry.unpaidCount - 3) 張待還信用卡..." : "按到期緊急程度排序")
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
+                    if #available(iOS 17.0, *), totalPages > 1 {
+                        HStack(spacing: 8) {
+                            Button(intent: PrevCardPageIntent()) {
+                                Text("◀").font(.caption2.bold())
+                            }
+                            .buttonStyle(.plain)
+                            Text("\(safePage + 1)/\(totalPages)")
+                                .font(.system(size: 10))
+                                .foregroundStyle(.secondary)
+                            Button(intent: NextCardPageIntent()) {
+                                Text("▶").font(.caption2.bold())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    } else {
+                        Text("按到期緊急程度排序")
+                            .font(.system(size: 10))
+                            .foregroundStyle(.secondary)
+                    }
                     Spacer()
                     Text("點擊記錄還款 →")
                         .font(.system(size: 10, weight: .medium))

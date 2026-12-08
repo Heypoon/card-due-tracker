@@ -25,6 +25,17 @@ const androidWidgetConfig: WithAndroidWidgetsParams = {
       resizeMode: 'horizontal|vertical',
       updatePeriodMillis: 1800000,
     },
+    {
+      name: 'CardDueStrip',
+      label: '卡數提提你（橫條 4×1）',
+      description: '橫向翻頁瀏覽全部信用卡還款狀態（未還及已還一目了然）',
+      minWidth: '280dp',
+      minHeight: '56dp',
+      targetCellWidth: 4,
+      targetCellHeight: 1,
+      resizeMode: 'horizontal',
+      updatePeriodMillis: 1800000,
+    },
   ],
 };
 

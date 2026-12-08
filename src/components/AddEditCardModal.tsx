@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -10,7 +10,13 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { BANK_PRESETS, CARD_COLORS } from '../services/storageService';
+import {
+  CreditCardVisual,
+  HK_BANK_LIST,
+  HK_CARD_CATALOG,
+  matchHKCardVisual,
+} from '../data/hkCardCatalog';
+import { CARD_COLORS } from '../services/storageService';
 import { ThemePalette } from '../theme/palette';
 import { CreditCard } from '../types/models';
 
@@ -64,6 +70,25 @@ export function AddEditCardModal({
     }
   }, [visible, editingCard]);
 
+  const suggestedCards = useMemo(() => {
+    if (!bank.trim()) return [];
+    return HK_CARD_CATALOG.filter((c) =>
+      c.bank.toLowerCase().includes(bank.trim().toLowerCase())
+    );
+  }, [bank]);
+
+  const handleBankChange = (text: string) => {
+    setBank(text);
+    const matched = matchHKCardVisual(text, name, color);
+    if (matched.id !== 'custom') setColor(matched.primaryColor);
+  };
+
+  const handleNameChange = (text: string) => {
+    setName(text);
+    const matched = matchHKCardVisual(bank, text, color);
+    if (matched.id !== 'custom') setColor(matched.primaryColor);
+  };
+
   const handleSubmit = () => {
     if (!bank.trim() || !name.trim()) {
       setErrorMsg('請填寫發卡銀行及信用卡名稱');
@@ -71,7 +96,7 @@ export function AddEditCardModal({
     }
     const parsedDay = parseInt(dueDayText, 10);
     if (Number.isNaN(parsedDay) || parsedDay < 1 || parsedDay > 31) {
-      setErrorMsg('每月還款日請輸入 1 至 31 之間嘅數字');
+      setErrorMsg('每月還款日請輸入 1 至 31 之間的數字');
       return;
     }
 
@@ -103,53 +128,102 @@ export function AddEditCardModal({
                 {editingCard ? '編輯信用卡設定' : '新增信用卡'}
               </Text>
               <Text style={[styles.subtitle, { color: palette.textMuted }]}>
-                資料只儲存在你部電話本機，毋須連接銀行登入，保障私隱。
+                輸入銀行或卡名會自動配對香港信用卡專屬卡面
               </Text>
             </View>
 
-            {/* Quick Bank Presets */}
-            {!editingCard ? (
+            <CreditCardVisual
+              bank={bank}
+              name={name}
+              last4={last4}
+              color={color}
+              size="preview"
+            />
+
+            <View style={{ gap: 6 }}>
+              <Text style={[styles.label, { color: palette.textMuted }]}>香港銀行快選：</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 6 }}
+              >
+                {HK_BANK_LIST.map((bankName) => {
+                  const firstPreset = HK_CARD_CATALOG.find((c) => c.bank === bankName)!;
+                  const active = bank === bankName;
+                  return (
+                    <Pressable
+                      key={bankName}
+                      onPress={() => {
+                        setBank(bankName);
+                        if (!name.trim()) setName(firstPreset.name);
+                        setColor(firstPreset.primaryColor);
+                      }}
+                      style={[
+                        styles.presetChip,
+                        {
+                          backgroundColor: active ? palette.primarySoft : palette.cardElevated,
+                          borderColor: active ? palette.primary : palette.border,
+                        },
+                      ]}
+                    >
+                      <View
+                        style={[styles.smallDot, { backgroundColor: firstPreset.primaryColor }]}
+                      />
+                      <Text style={[styles.presetText, { color: palette.text }]}>
+                        {bankName}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+
+            {suggestedCards.length > 0 ? (
               <View style={{ gap: 6 }}>
-                <Text style={[styles.label, { color: palette.textMuted }]}>常用銀行快選：</Text>
+                <Text style={[styles.label, { color: palette.textMuted }]}>熱門卡種快選：</Text>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={{ gap: 6 }}
                 >
-                  {BANK_PRESETS.map((preset) => (
-                    <Pressable
-                      key={preset.bank}
-                      onPress={() => {
-                        setBank(preset.bank);
-                        if (!name.trim()) setName(preset.sampleCard);
-                        setColor(preset.color);
-                      }}
-                      style={[
-                        styles.presetChip,
-                        {
-                          backgroundColor:
-                            bank === preset.bank ? palette.primarySoft : palette.cardElevated,
-                          borderColor: bank === preset.bank ? palette.primary : palette.border,
-                        },
-                      ]}
-                    >
-                      <View style={[styles.smallDot, { backgroundColor: preset.color }]} />
-                      <Text style={[styles.presetText, { color: palette.text }]}>
-                        {preset.bank}
-                      </Text>
-                    </Pressable>
-                  ))}
+                  {suggestedCards.map((cardPreset) => {
+                    const active = name === cardPreset.name;
+                    return (
+                      <Pressable
+                        key={cardPreset.id}
+                        onPress={() => {
+                          setName(cardPreset.name);
+                          setColor(cardPreset.primaryColor);
+                        }}
+                        style={[
+                          styles.presetChip,
+                          {
+                            backgroundColor: active ? palette.primarySoft : palette.cardElevated,
+                            borderColor: active ? palette.primary : palette.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.presetText,
+                            { color: active ? palette.primary : palette.text },
+                          ]}
+                        >
+                          {cardPreset.name}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
                 </ScrollView>
               </View>
             ) : null}
 
-            {/* Bank & Card Name */}
             <View style={styles.row2}>
               <View style={{ flex: 1, gap: 5 }}>
                 <Text style={[styles.label, { color: palette.text }]}>發卡銀行</Text>
                 <TextInput
                   value={bank}
-                  onChangeText={setBank}
+                  onChangeText={handleBankChange}
                   placeholder="例如：HSBC 滙豐"
                   placeholderTextColor={palette.textMuted}
                   style={[
@@ -166,7 +240,7 @@ export function AddEditCardModal({
                 <Text style={[styles.label, { color: palette.text }]}>信用卡名稱</Text>
                 <TextInput
                   value={name}
-                  onChangeText={setName}
+                  onChangeText={handleNameChange}
                   placeholder="例如：Red 信用卡"
                   placeholderTextColor={palette.textMuted}
                   style={[
@@ -181,12 +255,9 @@ export function AddEditCardModal({
               </View>
             </View>
 
-            {/* Due Day & Last 4 */}
             <View style={styles.row2}>
               <View style={{ flex: 1, gap: 5 }}>
-                <Text style={[styles.label, { color: palette.text }]}>
-                  每月固定還款日 (1–31 號)
-                </Text>
+                <Text style={[styles.label, { color: palette.text }]}>每月還款日 (1–31)</Text>
                 <TextInput
                   value={dueDayText}
                   onChangeText={setDueDayText}
@@ -205,7 +276,7 @@ export function AddEditCardModal({
                 />
               </View>
               <View style={{ flex: 1, gap: 5 }}>
-                <Text style={[styles.label, { color: palette.text }]}>卡尾四位數字（選填）</Text>
+                <Text style={[styles.label, { color: palette.text }]}>卡尾四位（選填）</Text>
                 <TextInput
                   value={last4}
                   onChangeText={setLast4}
@@ -225,7 +296,6 @@ export function AddEditCardModal({
               </View>
             </View>
 
-            {/* Quick Due Day Chips */}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {[1, 5, 10, 15, 20, 25, 28].map((d) => (
                 <Pressable
@@ -253,9 +323,8 @@ export function AddEditCardModal({
               ))}
             </View>
 
-            {/* Color Swatch Picker */}
             <View style={{ gap: 6 }}>
-              <Text style={[styles.label, { color: palette.text }]}>卡片標籤顏色</Text>
+              <Text style={[styles.label, { color: palette.text }]}>自訂標籤顏色</Text>
               <View style={styles.colorsRow}>
                 {CARD_COLORS.map((c) => {
                   const selected = color === c;
@@ -283,7 +352,6 @@ export function AddEditCardModal({
               </Text>
             ) : null}
 
-            {/* Action Buttons */}
             <View style={styles.actionsRow}>
               {editingCard && onDelete ? (
                 <Pressable
@@ -347,23 +415,14 @@ const styles = StyleSheet.create({
   sheet: {
     width: '100%',
     maxWidth: 460,
-    maxHeight: '90%',
-    borderRadius: 20,
+    maxHeight: '92%',
+    borderRadius: 22,
     borderWidth: 1,
     padding: 20,
   },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  subtitle: {
-    fontSize: 12,
-    marginTop: 3,
-  },
-  label: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
+  title: { fontSize: 19, fontWeight: '800' },
+  subtitle: { fontSize: 12, marginTop: 3 },
+  label: { fontSize: 12, fontWeight: '600' },
   presetChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -373,19 +432,9 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     borderWidth: 1,
   },
-  smallDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 99,
-  },
-  presetText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  row2: {
-    flexDirection: 'row',
-    gap: 10,
-  },
+  smallDot: { width: 8, height: 8, borderRadius: 99 },
+  presetText: { fontSize: 12, fontWeight: '600' },
+  row2: { flexDirection: 'row', gap: 10 },
   input: {
     borderWidth: 1,
     borderRadius: 11,
@@ -399,37 +448,15 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
   },
-  colorsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  swatch: {
-    width: 28,
-    height: 28,
-    borderRadius: 99,
-  },
+  colorsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  swatch: { width: 28, height: 28, borderRadius: 99 },
   actionsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: 6,
   },
-  deleteBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 11,
-    borderWidth: 1,
-  },
-  cancelBtn: {
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-    borderRadius: 11,
-    borderWidth: 1,
-  },
-  saveBtn: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 11,
-  },
+  deleteBtn: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 11, borderWidth: 1 },
+  cancelBtn: { paddingHorizontal: 15, paddingVertical: 10, borderRadius: 11, borderWidth: 1 },
+  saveBtn: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 11 },
 });
