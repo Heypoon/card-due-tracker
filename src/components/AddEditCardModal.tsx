@@ -32,6 +32,7 @@ interface AddEditCardModalProps {
     last4: string;
     dueDay: number;
     color: string;
+    imageUrl: string;
   }) => void;
   onDelete?: (cardId: string) => void;
 }
@@ -49,6 +50,7 @@ export function AddEditCardModal({
   const [dueDayText, setDueDayText] = useState('15');
   const [last4, setLast4] = useState('');
   const [color, setColor] = useState(CARD_COLORS[0]);
+  const [imageUrl, setImageUrl] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
@@ -59,12 +61,14 @@ export function AddEditCardModal({
         setDueDayText(String(editingCard.dueDay));
         setLast4(editingCard.last4 ?? '');
         setColor(editingCard.color);
+        setImageUrl(editingCard.imageUrl ?? '');
       } else {
         setBank('');
         setName('');
         setDueDayText('15');
         setLast4('');
         setColor(CARD_COLORS[0]);
+        setImageUrl('');
       }
       setErrorMsg('');
     }
@@ -107,6 +111,7 @@ export function AddEditCardModal({
       last4: last4.trim(),
       dueDay: parsedDay,
       color,
+      imageUrl: imageUrl.trim(),
     });
   };
 
@@ -128,7 +133,7 @@ export function AddEditCardModal({
                 {editingCard ? '編輯信用卡設定' : '新增信用卡'}
               </Text>
               <Text style={[styles.subtitle, { color: palette.textMuted }]}>
-                輸入銀行或卡名會自動配對香港信用卡專屬卡面
+                支援自動配對內建真實卡面，或貼上銀行卡面圖片網址即時套用
               </Text>
             </View>
 
@@ -137,6 +142,7 @@ export function AddEditCardModal({
               name={name}
               last4={last4}
               color={color}
+              imageUrl={imageUrl}
               size="preview"
             />
 
@@ -224,7 +230,7 @@ export function AddEditCardModal({
                 <TextInput
                   value={bank}
                   onChangeText={handleBankChange}
-                  placeholder="例如：HSBC 滙豐"
+                  placeholder="例如：恒生銀行"
                   placeholderTextColor={palette.textMuted}
                   style={[
                     styles.input,
@@ -241,7 +247,7 @@ export function AddEditCardModal({
                 <TextInput
                   value={name}
                   onChangeText={handleNameChange}
-                  placeholder="例如：Red 信用卡"
+                  placeholder="例如：enJoy 卡"
                   placeholderTextColor={palette.textMuted}
                   style={[
                     styles.input,
@@ -296,6 +302,39 @@ export function AddEditCardModal({
               </View>
             </View>
 
+            {/* Real Card Face Image URL */}
+            <View style={{ gap: 5 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text style={[styles.label, { color: palette.text }]}>
+                  真實卡面圖片網址（選填）
+                </Text>
+                {imageUrl.trim() ? (
+                  <Pressable onPress={() => setImageUrl('')}>
+                    <Text style={{ fontSize: 11, fontWeight: '600', color: palette.danger }}>
+                      清除網址
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              <TextInput
+                value={imageUrl}
+                onChangeText={setImageUrl}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                placeholder="貼上銀行官網卡面圖片連結 (https://...)"
+                placeholderTextColor={palette.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: palette.inputBg,
+                    borderColor: palette.border,
+                    color: palette.text,
+                  },
+                ]}
+              />
+            </View>
+
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {[1, 5, 10, 15, 20, 25, 28].map((d) => (
                 <Pressable
@@ -324,7 +363,7 @@ export function AddEditCardModal({
             </View>
 
             <View style={{ gap: 6 }}>
-              <Text style={[styles.label, { color: palette.text }]}>自訂標籤顏色</Text>
+              <Text style={[styles.label, { color: palette.text }]}>備用標籤顏色</Text>
               <View style={styles.colorsRow}>
                 {CARD_COLORS.map((c) => {
                   const selected = color === c;

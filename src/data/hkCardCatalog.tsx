@@ -1,5 +1,7 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { CARD_FACE_IMAGES } from './cardFaceImages';
+import { HK_CARD_CATALOG_DATA } from './hkCardCatalogData';
 
 export interface HKCardPreset {
   id: string;
@@ -15,46 +17,7 @@ export interface HKCardPreset {
   badge: string;
 }
 
-export const HK_CARD_CATALOG: HKCardPreset[] = [
-  // HSBC 滙豐
-  { id: 'hsbc_red', bank: 'HSBC 滙豐', bankShort: 'HSBC', name: 'Red 信用卡', keywords: ['hsbc', '滙豐', '匯豐', 'red'], primaryColor: '#db0011', secondaryColor: '#99000c', accentColor: '#ff4d4f', textColor: '#ffffff', network: 'MC', badge: 'RED' },
-  { id: 'hsbc_vs', bank: 'HSBC 滙豐', bankShort: 'HSBC', name: 'Visa Signature', keywords: ['hsbc', '滙豐', 'vs', 'signature'], primaryColor: '#1f2937', secondaryColor: '#111827', accentColor: '#d4af37', textColor: '#ffffff', network: 'VISA', badge: 'VS' },
-  { id: 'hsbc_everymile', bank: 'HSBC 滙豐', bankShort: 'HSBC', name: 'EveryMile', keywords: ['hsbc', '滙豐', 'everymile', 'mile'], primaryColor: '#0f172a', secondaryColor: '#1e3a8a', accentColor: '#38bdf8', textColor: '#ffffff', network: 'VISA', badge: 'MILE' },
-  { id: 'hsbc_pulse', bank: 'HSBC 滙豐', bankShort: 'HSBC', name: 'Pulse 銀聯雙幣', keywords: ['hsbc', '滙豐', 'pulse', '銀聯'], primaryColor: '#111827', secondaryColor: '#374151', accentColor: '#ef4444', textColor: '#ffffff', network: 'UP', badge: 'PULSE' },
-
-  // 渣打 Standard Chartered
-  { id: 'sc_simplycash', bank: '渣打銀行', bankShort: 'SC', name: 'Simply Cash Visa', keywords: ['渣打', 'sc', 'standard chartered', 'simply', 'cash'], primaryColor: '#047857', secondaryColor: '#064e3b', accentColor: '#34d399', textColor: '#ffffff', network: 'VISA', badge: 'SC' },
-  { id: 'sc_cathay', bank: '渣打銀行', bankShort: 'SC', name: '國泰 Mastercard', keywords: ['渣打', 'sc', 'cathay', '國泰', 'cx'], primaryColor: '#006564', secondaryColor: '#004241', accentColor: '#5eead4', textColor: '#ffffff', network: 'MC', badge: 'CX' },
-  { id: 'sc_smart', bank: '渣打銀行', bankShort: 'SC', name: 'Smart 信用卡', keywords: ['渣打', 'sc', 'smart'], primaryColor: '#0284c7', secondaryColor: '#0369a1', accentColor: '#7dd3fc', textColor: '#ffffff', network: 'VISA', badge: 'SMART' },
-
-  // 恒生 Hang Seng
-  { id: 'hsb_mmpower', bank: '恒生銀行', bankShort: '恒生', name: 'MMPOWER World', keywords: ['恒生', '恆生', 'hang seng', 'mmpower', 'mm'], primaryColor: '#15803d', secondaryColor: '#14532d', accentColor: '#86efac', textColor: '#ffffff', network: 'MC', badge: 'MM' },
-  { id: 'hsb_enjoy', bank: '恒生銀行', bankShort: '恒生', name: 'enJoy 卡', keywords: ['恒生', '恆生', 'enjoy'], primaryColor: '#0d9488', secondaryColor: '#115e59', accentColor: '#5eead4', textColor: '#ffffff', network: 'VISA', badge: 'enJoy' },
-  { id: 'hsb_travelplus', bank: '恒生銀行', bankShort: '恒生', name: 'Travel+ Visa', keywords: ['恒生', '恆生', 'travel'], primaryColor: '#047857', secondaryColor: '#0f172a', accentColor: '#fbbf24', textColor: '#ffffff', network: 'VISA', badge: 'TRV+' },
-
-  // Citi 花旗
-  { id: 'citi_cashback', bank: 'Citi 花旗', bankShort: 'Citi', name: 'Cash Back 信用卡', keywords: ['citi', '花旗', 'cash back', 'cashback'], primaryColor: '#003b70', secondaryColor: '#002244', accentColor: '#38bdf8', textColor: '#ffffff', network: 'MC', badge: 'CITI' },
-  { id: 'citi_rewards', bank: 'Citi 花旗', bankShort: 'Citi', name: 'Rewards 信用卡', keywords: ['citi', '花旗', 'rewards'], primaryColor: '#1d4ed8', secondaryColor: '#1e3a8a', accentColor: '#93c5fd', textColor: '#ffffff', network: 'MC', badge: 'RWD' },
-  { id: 'citi_pm', bank: 'Citi 花旗', bankShort: 'Citi', name: 'PremierMiles', keywords: ['citi', '花旗', 'premier', 'miles'], primaryColor: '#0f172a', secondaryColor: '#1e293b', accentColor: '#60a5fa', textColor: '#ffffff', network: 'VISA', badge: 'PM' },
-
-  // 中銀 BOC
-  { id: 'boc_chill', bank: '中銀香港', bankShort: '中銀', name: 'Chill Card', keywords: ['中銀', 'boc', 'chill'], primaryColor: '#7c3aed', secondaryColor: '#4c1d95', accentColor: '#c4b5fd', textColor: '#ffffff', network: 'MC', badge: 'CHILL' },
-  { id: 'boc_cheers', bank: '中銀香港', bankShort: '中銀', name: 'Cheers Visa', keywords: ['中銀', 'boc', 'cheers'], primaryColor: '#9f1239', secondaryColor: '#4c0519', accentColor: '#fda4af', textColor: '#ffffff', network: 'VISA', badge: 'BOC' },
-  { id: 'boc_sogo', bank: '中銀香港', bankShort: '中銀', name: '崇光 Visa', keywords: ['中銀', 'boc', 'sogo', '崇光'], primaryColor: '#b91c1c', secondaryColor: '#7f1d1d', accentColor: '#fca5a5', textColor: '#ffffff', network: 'VISA', badge: 'SOGO' },
-
-  // DBS 星展
-  { id: 'dbs_black', bank: 'DBS 星展', bankShort: 'DBS', name: 'Black World', keywords: ['dbs', '星展', 'black'], primaryColor: '#18181b', secondaryColor: '#09090b', accentColor: '#ef4444', textColor: '#ffffff', network: 'MC', badge: 'BLACK' },
-  { id: 'dbs_livefresh', bank: 'DBS 星展', bankShort: 'DBS', name: 'Live Fresh', keywords: ['dbs', '星展', 'live', 'fresh'], primaryColor: '#dc2626', secondaryColor: '#991b1b', accentColor: '#fca5a5', textColor: '#ffffff', network: 'VISA', badge: 'LIVE' },
-  { id: 'dbs_eminent', bank: 'DBS 星展', bankShort: 'DBS', name: 'Eminent Visa', keywords: ['dbs', '星展', 'eminent'], primaryColor: '#334155', secondaryColor: '#0f172a', accentColor: '#e2e8f0', textColor: '#ffffff', network: 'VISA', badge: 'DBS' },
-
-  // 東亞 / AEON / 虛擬銀行 / 安信 / AE
-  { id: 'bea_world', bank: '東亞銀行', bankShort: 'BEA', name: 'World Mastercard', keywords: ['東亞', 'bea', 'world', '顯卓'], primaryColor: '#b91c1c', secondaryColor: '#450a0a', accentColor: '#fbbf24', textColor: '#ffffff', network: 'MC', badge: 'BEA' },
-  { id: 'aeon_waku', bank: 'AEON', bankShort: 'AEON', name: 'WAKUWAKU', keywords: ['aeon', 'waku', 'wakuwaku'], primaryColor: '#9333ea', secondaryColor: '#581c87', accentColor: '#f472b6', textColor: '#ffffff', network: 'VISA', badge: 'WAKU' },
-  { id: 'mox_credit', bank: 'Mox Bank', bankShort: 'Mox', name: 'Mox Credit', keywords: ['mox'], primaryColor: '#0284c7', secondaryColor: '#0c4a6e', accentColor: '#38bdf8', textColor: '#ffffff', network: 'MC', badge: 'MOX' },
-  { id: 'za_card', bank: 'ZA Bank', bankShort: 'ZA', name: 'ZA Card', keywords: ['za', '眾安'], primaryColor: '#10b981', secondaryColor: '#065f46', accentColor: '#a7f3d0', textColor: '#ffffff', network: 'VISA', badge: 'ZA' },
-  { id: 'wewa', bank: '安信 PrimeCredit', bankShort: '安信', name: 'WeWa / EarnMORE', keywords: ['安信', 'wewa', 'earnmore'], primaryColor: '#ea580c', secondaryColor: '#9a3412', accentColor: '#fdba74', textColor: '#ffffff', network: 'UP', badge: 'WEWA' },
-  { id: 'amex_explorer', bank: 'American Express', bankShort: 'AE', name: 'Explorer 信用卡', keywords: ['ae', 'amex', 'american express', 'explorer'], primaryColor: '#0f766e', secondaryColor: '#134e4a', accentColor: '#cbd5e1', textColor: '#ffffff', network: 'AMEX', badge: 'AMEX' },
-];
+export const HK_CARD_CATALOG: HKCardPreset[] = HK_CARD_CATALOG_DATA;
 
 export const HK_BANK_LIST = Array.from(new Set(HK_CARD_CATALOG.map((c) => c.bank)));
 
@@ -78,6 +41,9 @@ export function matchHKCardVisual(
       }
       if (bank.trim() && preset.bank.toLowerCase().includes(bank.trim().toLowerCase())) {
         score += 2;
+      }
+      if (name.trim() && preset.name.toLowerCase().includes(name.trim().toLowerCase())) {
+        score += 5;
       }
       if (score > bestScore) {
         bestScore = score;
@@ -105,24 +71,53 @@ export function matchHKCardVisual(
   };
 }
 
-/** 迷你／預覽信用卡視覺元件 */
+/** 迷你／預覽信用卡視覺元件（優先顯示真實卡面圖片，無圖片時自動降級為銀行專屬配色卡面） */
 export function CreditCardVisual({
   bank,
   name,
   last4,
   color,
+  imageUrl,
   size = 'mini',
 }: {
   bank: string;
   name: string;
   last4?: string;
   color: string;
+  imageUrl?: string;
   size?: 'mini' | 'preview';
 }) {
   const visual = matchHKCardVisual(bank, name, color);
   const bg = visual.id === 'custom' ? color : visual.primaryColor;
 
+  const trimmedUrl = imageUrl?.trim();
+  const localFace = CARD_FACE_IMAGES[visual.id];
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [trimmedUrl, visual.id]);
+
+  const resolvedSource = !imgFailed
+    ? trimmedUrl
+      ? { uri: trimmedUrl }
+      : localFace ?? null
+    : null;
+
   if (size === 'mini') {
+    if (resolvedSource) {
+      return (
+        <View style={[cardStyles.miniCard, { backgroundColor: bg }]}>
+          <Image
+            source={resolvedSource}
+            style={cardStyles.fullImage}
+            resizeMode="cover"
+            onError={() => setImgFailed(true)}
+          />
+        </View>
+      );
+    }
+
     return (
       <View style={[cardStyles.miniCard, { backgroundColor: bg }]}>
         <View style={[cardStyles.miniAccent, { backgroundColor: visual.secondaryColor }]} />
@@ -133,6 +128,24 @@ export function CreditCardVisual({
           <View style={[cardStyles.miniChip, { backgroundColor: visual.accentColor }]} />
           <Text style={[cardStyles.miniNet, { color: visual.textColor }]}>{visual.network}</Text>
         </View>
+      </View>
+    );
+  }
+
+  if (resolvedSource) {
+    return (
+      <View style={[cardStyles.previewImageWrap, { backgroundColor: bg }]}>
+        <Image
+          source={resolvedSource}
+          style={cardStyles.fullImage}
+          resizeMode="cover"
+          onError={() => setImgFailed(true)}
+        />
+        {last4 ? (
+          <View style={cardStyles.previewLast4Pill}>
+            <Text style={cardStyles.previewLast4Text}>•••• {last4}</Text>
+          </View>
+        ) : null}
       </View>
     );
   }
@@ -162,10 +175,14 @@ export function CreditCardVisual({
 }
 
 const cardStyles = StyleSheet.create({
+  fullImage: {
+    width: '100%',
+    height: '100%',
+  },
   miniCard: {
-    width: 58,
+    width: 60,
     height: 38,
-    borderRadius: 8,
+    borderRadius: 7,
     padding: 5,
     justifyContent: 'space-between',
     overflow: 'hidden',
@@ -200,9 +217,32 @@ const cardStyles = StyleSheet.create({
     fontWeight: '800',
     opacity: 0.9,
   },
+  previewImageWrap: {
+    width: '100%',
+    aspectRatio: 1.586,
+    maxHeight: 190,
+    alignSelf: 'center',
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  previewLast4Pill: {
+    position: 'absolute',
+    right: 12,
+    bottom: 10,
+    backgroundColor: 'rgba(0,0,0,0.58)',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 99,
+  },
+  previewLast4Text: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
   previewCard: {
     width: '100%',
-    height: 132,
+    height: 138,
     borderRadius: 16,
     padding: 16,
     justifyContent: 'space-between',

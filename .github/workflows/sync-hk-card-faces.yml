@@ -1,0 +1,41 @@
+name: 自動同步 MoneyHero 香港信用卡真實卡面
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-cards:
+    name: 下載並內建香港信用卡真實卡面
+    runs-on: ubuntu-latest
+    steps:
+      - name: 檢出專案程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 安裝抓取與圖片最佳化工具 (Playwright & Sharp)
+        run: |
+          npm install --no-save playwright sharp
+          npx playwright install chromium
+
+      - name: 從 MoneyHero 抓取信用卡縮圖並產生離線圖庫
+        run: node scripts/sync-moneyhero-cards.mjs
+
+      - name: 檢查並提交更新至 GitHub 專案
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/cards src/data/cardFaceImages.ts src/data/hkCardCatalogData.ts
+          if git diff --cached --quiet; then
+            echo "沒有偵測到新的卡面變更。"
+          else
+            COUNT=$(ls -1 assets/cards/*.jpg 2>/dev/null | wc -l | tr -d ' ')
+            git commit -m "feat: 自動同步 ${COUNT} 張香港信用卡真實離線卡面 (MoneyHero)"
+            git push
+          fi

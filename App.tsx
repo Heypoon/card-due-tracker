@@ -214,6 +214,7 @@ export default function App() {
       last4: string;
       dueDay: number;
       color: string;
+      imageUrl: string;
     }) => {
       setCards((prev) => {
         let next: CreditCard[];
@@ -227,6 +228,7 @@ export default function App() {
                   last4: data.last4 || undefined,
                   dueDay: data.dueDay,
                   color: data.color,
+                  imageUrl: data.imageUrl || undefined,
                 }
               : c
           );
@@ -242,6 +244,7 @@ export default function App() {
               dueDay: data.dueDay,
               color: data.color,
               createdCycle,
+              imageUrl: data.imageUrl || undefined,
             },
           ];
         }
@@ -467,6 +470,7 @@ export default function App() {
                             name={item.card.name}
                             last4={item.card.last4}
                             color={item.card.color}
+                            imageUrl={item.card.imageUrl}
                             size="mini"
                           />
                           <View style={{ flex: 1, gap: 4 }}>
@@ -565,6 +569,7 @@ export default function App() {
                           name={item.card.name}
                           last4={item.card.last4}
                           color={item.card.color}
+                          imageUrl={item.card.imageUrl}
                           size="mini"
                         />
                         <View style={{ flex: 1, gap: 4 }}>

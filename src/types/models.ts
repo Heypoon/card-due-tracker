@@ -11,6 +11,8 @@ export interface CreditCard {
   color: string;
   /** Cycle key ("YYYY-MM") when this card began tracking, used for overdue carry-over checks */
   createdCycle: string;
+  /** Optional custom real card face image URL (https://...) */
+  imageUrl?: string;
 }
 
 export interface PaymentRecord {

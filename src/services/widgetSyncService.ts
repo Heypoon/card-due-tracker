@@ -1,20 +1,20 @@
 import React from 'react';
 import { Platform } from 'react-native';
 import { CreditCard, PaymentRecord } from '../types/models';
-import { buildWidgetPayload, getAllCardStatuses } from '../utils/billingCycle';
+import { buildWidgetPayload } from '../utils/billingCycle';
 import {
   ANDROID_WIDGET_NAMES,
+  buildStripCardItems,
   CardDueMediumWidget,
   CardDueSmallWidget,
   CardDueStripWidget,
-  type StripCardItem,
 } from '../widgets/AndroidCardWidgets';
 
 export const IOS_APP_GROUP_ID = 'group.com.antigravity.cardduetracker';
 
 /**
- * Synchronizes the latest unpaid cards & cycle statuses to native home screen widgets
- * on both iOS (WidgetKit via App Group ExtensionStorage) and Android (AppWidget via requestWidgetUpdate).
+ * Synchronizes the latest cards & cycle statuses to native home screen widgets
+ * on both iOS (WidgetKit via App Group ExtensionStorage) and Android (Small 2x2, Medium 4x2, Strip 4x1).
  */
 export async function syncHomeScreenWidgets(
   cards: CreditCard[],
@@ -26,29 +26,7 @@ export async function syncHomeScreenWidgets(
   if (Platform.OS === 'android') {
     try {
       const { requestWidgetUpdate } = await import('react-native-android-widget');
-      const { unpaid, paid } = getAllCardStatuses(cards, payments, now);
-      const stripCards: StripCardItem[] = [
-        ...unpaid.map((u) => ({
-          id: u.card.id,
-          bank: u.card.bank,
-          name: u.card.name,
-          color: u.card.color,
-          dueDateLabel: u.dueDateLabel,
-          countdownText: u.countdownText,
-          daysRemaining: u.daysRemaining,
-          isPaid: false,
-        })),
-        ...paid.map((p) => ({
-          id: p.card.id,
-          bank: p.card.bank,
-          name: p.card.name,
-          color: p.card.color,
-          dueDateLabel: p.nextDueDateLabel,
-          countdownText: '已還',
-          daysRemaining: 99,
-          isPaid: true,
-        })),
-      ];
+      const allStripCards = buildStripCardItems(cards, payments, now);
 
       await Promise.all([
         requestWidgetUpdate({
@@ -70,16 +48,8 @@ export async function syncHomeScreenWidgets(
         requestWidgetUpdate({
           widgetName: ANDROID_WIDGET_NAMES.STRIP,
           renderWidget: () => ({
-            light: React.createElement(CardDueStripWidget, {
-              allCards: stripCards,
-              page: 0,
-              theme: 'light',
-            }),
-            dark: React.createElement(CardDueStripWidget, {
-              allCards: stripCards,
-              page: 0,
-              theme: 'dark',
-            }),
+            light: React.createElement(CardDueStripWidget, { allCards: allStripCards, theme: 'light' }),
+            dark: React.createElement(CardDueStripWidget, { allCards: allStripCards, theme: 'dark' }),
           }),
           widgetNotFound: () => {},
         }),
@@ -91,8 +61,6 @@ export async function syncHomeScreenWidgets(
     try {
       const { ExtensionStorage } = await import('@bacons/apple-targets');
       const storage = new ExtensionStorage(IOS_APP_GROUP_ID);
-      // Save both pre-computed snapshot and raw cards/payments so SwiftUI TimelineProvider
-      // can also recalculate remaining days & auto-reset on midnight rollovers without opening the app!
       storage.set('cards_json', JSON.stringify(cards));
       storage.set('payments_json', JSON.stringify(payments));
       storage.set('widget_payload_json', JSON.stringify(payload));

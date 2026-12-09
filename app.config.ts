@@ -28,7 +28,7 @@ const androidWidgetConfig: WithAndroidWidgetsParams = {
     {
       name: 'CardDueStrip',
       label: '卡數提提你（橫條 4×1）',
-      description: '橫向翻頁瀏覽全部信用卡還款狀態（未還及已還一目了然）',
+      description: '滑動瀏覽全部信用卡真實卡面及還款狀態（未還及已還一目了然）',
       minWidth: '280dp',
       minHeight: '56dp',
       targetCellWidth: 4,
