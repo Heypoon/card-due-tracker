@@ -222,7 +222,7 @@ export async function sendTestReminderNotification(): Promise<boolean> {
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: '🔔 卡數提提你 — 測試通知成功！',
+      title: '🔔 清卡夫 — 測試通知成功！',
       body: '每張未還款信用卡會於到期日前 3 日、前 1 日及當日準時提醒你找數。',
       sound: 'default',
       ...(Platform.OS === 'android' ? { channelId: NOTIFICATION_CHANNEL_ID } : {}),

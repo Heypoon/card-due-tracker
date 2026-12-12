@@ -65,21 +65,30 @@ export function findPaymentForCycle(
   return payments.find((p) => p.cardId === cardId && p.cycleKey === cycleKey) ?? null;
 }
 
+/** Countdown label shown for a paid card, pointing at the NEXT cycle's due date. */
+export function formatNextCycleCountdown(nextDaysRemaining: number): string {
+  if (nextDaysRemaining <= 0) return '下期今日到期';
+  return `下期尚餘 ${nextDaysRemaining} 日`;
+}
+
 function createStatusObject(
   card: CreditCard,
   cycleKey: string,
   dueDate: Date,
   daysRemaining: number,
   payment: PaymentRecord | null,
-  nextCycleKey: string
+  nextCycleKey: string,
+  referenceDate: Date
 ): CardCycleStatus {
   const isPaid = payment !== null;
+  const nextDue = getDueDateForCycle(nextCycleKey, card.dueDay);
+  const nextDaysRemaining = diffCalendarDays(referenceDate, nextDue);
   let urgency: UrgencyLevel = 'upcoming';
   let countdownText = `剩餘 ${daysRemaining} 日`;
 
   if (isPaid) {
     urgency = 'paid';
-    countdownText = '今期已還';
+    countdownText = formatNextCycleCountdown(nextDaysRemaining);
   } else if (daysRemaining < 0) {
     urgency = 'overdue';
     countdownText = `已逾期 ${Math.abs(daysRemaining)} 日`;
@@ -90,8 +99,6 @@ function createStatusObject(
     urgency = 'due_soon';
     countdownText = `剩餘 ${daysRemaining} 日`;
   }
-
-  const nextDue = getDueDateForCycle(nextCycleKey, card.dueDay);
 
   return {
     card,
@@ -106,6 +113,7 @@ function createStatusObject(
     countdownText,
     nextCycleKey,
     nextDueDateLabel: `${nextDue.getMonth() + 1}月${nextDue.getDate()}日`,
+    nextDaysRemaining,
   };
 }
 
@@ -138,7 +146,7 @@ export function getCardCycleStatus(
       const prevDueDate = getDueDateForCycle(prev.cycleKey, card.dueDay);
       const prevDiff = diffCalendarDays(referenceDate, prevDueDate);
       if (prevDiff < 0) {
-        return createStatusObject(card, prev.cycleKey, prevDueDate, prevDiff, null, currCycleKey);
+        return createStatusObject(card, prev.cycleKey, prevDueDate, prevDiff, null, currCycleKey, referenceDate);
       }
     }
   }
@@ -149,7 +157,7 @@ export function getCardCycleStatus(
   const currPayment = findPaymentForCycle(payments, card.id, currCycleKey);
 
   if (!currPayment) {
-    return createStatusObject(card, currCycleKey, currDueDate, currDiff, null, next.cycleKey);
+    return createStatusObject(card, currCycleKey, currDueDate, currDiff, null, next.cycleKey, referenceDate);
   }
 
   // 3. Current month is already paid: check if early-month next due date is within 10 days after currDueDate passed
@@ -159,10 +167,10 @@ export function getCardCycleStatus(
 
   if (currDiff < 0 && nextDiff <= 10 && !nextPayment) {
     const afterNext = shiftMonth(next.year, next.month, 1);
-    return createStatusObject(card, next.cycleKey, nextDueDate, nextDiff, null, afterNext.cycleKey);
+    return createStatusObject(card, next.cycleKey, nextDueDate, nextDiff, null, afterNext.cycleKey, referenceDate);
   }
 
-  return createStatusObject(card, currCycleKey, currDueDate, currDiff, currPayment, next.cycleKey);
+  return createStatusObject(card, currCycleKey, currDueDate, currDiff, currPayment, next.cycleKey, referenceDate);
 }
 
 export function getAllCardStatuses(
@@ -180,7 +188,7 @@ export function getAllCardStatuses(
     .sort((a, b) => a.daysRemaining - b.daysRemaining || a.card.dueDay - b.card.dueDay);
   const paid = all
     .filter((s) => s.isPaid)
-    .sort((a, b) => a.card.dueDay - b.card.dueDay);
+    .sort((a, b) => a.nextDaysRemaining - b.nextDaysRemaining || a.card.dueDay - b.card.dueDay);
 
   return { all, unpaid, paid };
 }
@@ -190,7 +198,7 @@ export function buildWidgetPayload(
   payments: PaymentRecord[],
   referenceDate: Date = new Date()
 ): WidgetSharedPayload {
-  const { all, unpaid } = getAllCardStatuses(cards, payments, referenceDate);
+  const { all, unpaid, paid } = getAllCardStatuses(cards, payments, referenceDate);
   const overdueCount = unpaid.filter((u) => u.daysRemaining < 0).length;
 
   return {
@@ -207,6 +215,17 @@ export function buildWidgetPayload(
       daysRemaining: u.daysRemaining,
       countdownText: u.countdownText,
       urgency: u.urgency,
+    })),
+    // Paid cards point at their NEXT cycle so widgets can keep showing "下期尚餘 N 日"
+    paidItems: paid.map((p) => ({
+      id: p.card.id,
+      bank: p.card.bank,
+      name: p.card.name,
+      color: p.card.color,
+      dueDateLabel: p.nextDueDateLabel,
+      daysRemaining: p.nextDaysRemaining,
+      countdownText: p.countdownText,
+      urgency: p.urgency,
     })),
   };
 }

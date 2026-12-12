@@ -2,7 +2,7 @@
 module.exports = {
   type: 'widget',
   name: 'CardDueWidgets',
-  displayName: '卡數提提你',
+  displayName: '清卡夫',
   deploymentTarget: '17.0',
   frameworks: ['SwiftUI', 'WidgetKit'],
   entitlements: {

@@ -79,21 +79,26 @@ export function WidgetPreviewAndGuideView({
             <>
               <View style={styles.rowBetween}>
                 <Text style={{ fontSize: 12, fontWeight: '600', color: palette.textMuted }}>
-                  卡數提提你
+                  清卡夫
                 </Text>
                 <Text style={{ fontSize: 12, fontWeight: '700', color: palette.success }}>
                   ✓ 已清還
                 </Text>
               </View>
               <View style={{ gap: 3 }}>
-                <Text style={{ fontSize: 18, fontWeight: '700', color: palette.success }}>
-                  本月已找清
+                <Text style={{ fontSize: 17, fontWeight: '700', color: palette.success }}>
+                  {payload.paidItems?.[0]?.countdownText ?? '本月已找清'}
                 </Text>
-                <Text style={{ fontSize: 12, color: palette.textMuted }}>
-                  共 {payload.totalCards} 張信用卡已還款
-                </Text>
+                {payload.paidItems?.[0] ? (
+                  <Text style={{ fontSize: 12, color: palette.textMuted }} numberOfLines={1}>
+                    {payload.paidItems[0].bank} {payload.paidItems[0].name} · 下期{' '}
+                    {payload.paidItems[0].dueDateLabel}
+                  </Text>
+                ) : null}
               </View>
-              <Text style={{ fontSize: 11, color: palette.textMuted }}>下月自動重設提醒</Text>
+              <Text style={{ fontSize: 11, color: palette.textMuted }}>
+                共 {payload.totalCards} 張卡今期已還
+              </Text>
             </>
           ) : (
             <>
@@ -213,13 +218,23 @@ export function WidgetPreviewAndGuideView({
           </View>
 
           {payload.unpaidCount === 0 ? (
-            <View style={{ paddingVertical: 18, alignItems: 'center', gap: 4 }}>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: palette.success }}>
+            <View style={{ paddingVertical: 8, gap: 6 }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: palette.success }}>
                 🎉 今期所有信用卡均已還款！
               </Text>
-              <Text style={{ fontSize: 12, color: palette.textMuted }}>
-                踏入下月新帳單週期時，各卡會自動重設為「尚未還款」
-              </Text>
+              {(payload.paidItems ?? []).slice(0, 3).map((item) => (
+                <View key={item.id} style={styles.rowBetween}>
+                  <Text
+                    style={{ fontSize: 12, fontWeight: '600', color: palette.text, flex: 1 }}
+                    numberOfLines={1}
+                  >
+                    {item.bank} {item.name}
+                  </Text>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: palette.success }}>
+                    {item.dueDateLabel} · ✓{item.countdownText}
+                  </Text>
+                </View>
+              ))}
             </View>
           ) : (
             <View style={{ gap: 6, marginVertical: 8 }}>
@@ -300,7 +315,7 @@ export function WidgetPreviewAndGuideView({
             <Text style={{ fontSize: 12, lineHeight: 18, color: palette.textMuted }}>
               1. 喺 iPhone 主畫面空白位置長按，直到 App 圖示開始晃動。{'\n'}
               2. 點擊左上角「編輯 / ＋」→「加入小工具 (Add Widget)」。{'\n'}
-              3. 搜尋「卡數提提你」，揀選「小尺寸」或「中尺寸」後撳「加入小工具」即可。
+              3. 搜尋「清卡夫」，揀選「小尺寸」或「中尺寸」後撳「加入小工具」即可。
             </Text>
           </View>
 
@@ -315,7 +330,7 @@ export function WidgetPreviewAndGuideView({
             </Text>
             <Text style={{ fontSize: 12, lineHeight: 18, color: palette.textMuted }}>
               1. 喺 Android 桌面空白位置長按 → 點選「小工具 (Widgets)」。{'\n'}
-              2. 搵到「卡數提提你」，可選擇「小尺寸 2×2」或「中尺寸 4×2」拖拉至桌面。{'\n'}
+              2. 搵到「清卡夫」，可選擇「小尺寸 2×2」或「中尺寸 4×2」拖拉至桌面。{'\n'}
               3. 支援自由拉動調整大小及跟隨系統深色/淺色模式。
             </Text>
           </View>

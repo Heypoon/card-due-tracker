@@ -48,6 +48,8 @@ export interface CardCycleStatus {
   countdownText: string;
   nextCycleKey: string;
   nextDueDateLabel: string;
+  /** Days remaining until the NEXT cycle's due date (used to show "下期尚餘 N 日" after paying) */
+  nextDaysRemaining: number;
 }
 
 export interface PerCardStat {
@@ -93,4 +95,6 @@ export interface WidgetSharedPayload {
   unpaidCount: number;
   overdueCount: number;
   items: WidgetCardItem[];
+  /** Paid cards with countdown to their next cycle due date (sorted nearest first) */
+  paidItems?: WidgetCardItem[];
 }

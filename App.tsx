@@ -330,7 +330,7 @@ export default function App() {
           ]}
         >
           <View style={{ flex: 1 }}>
-            <Text style={[styles.appTitle, { color: palette.text }]}>卡數提提你</Text>
+            <Text style={[styles.appTitle, { color: palette.text }]}>清卡夫</Text>
             <Text style={[styles.appSubtitle, { color: palette.textMuted }]}>
               {now.getFullYear()}年{now.getMonth() + 1}月{now.getDate()}日 · 每月新週期自動重設
             </Text>
@@ -583,16 +583,16 @@ export default function App() {
                               <Text
                                 style={{ fontSize: 11, fontWeight: '800', color: palette.success }}
                               >
-                                ✓ 已還{' '}
-                                {formatCurrency(item.payment?.amount ?? 0, settings.currencySymbol)}
+                                ✓ {item.countdownText}
                               </Text>
                             </View>
                           </View>
 
                           <Text style={{ fontSize: 12, color: palette.textMuted }}>
-                            還款日：{item.payment?.paidAt}
-                            {item.payment?.note ? ` · ${item.payment.note}` : ''} · 下期：
-                            {item.nextDueDateLabel}
+                            下期還款日：{item.nextDueDateLabel} · 今期已還{' '}
+                            {formatCurrency(item.payment?.amount ?? 0, settings.currencySymbol)}
+                            {' '}（{item.payment?.paidAt}）
+                            {item.payment?.note ? ` · ${item.payment.note}` : ''}
                           </Text>
                         </View>
                       </View>

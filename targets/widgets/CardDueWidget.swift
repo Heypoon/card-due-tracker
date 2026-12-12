@@ -60,6 +60,8 @@ struct CardDueEntry: TimelineEntry {
     let unpaidCount: Int
     let overdueCount: Int
     let items: [UnpaidWidgetRow]
+    /// Paid cards with countdown to their NEXT cycle due date (nearest first)
+    var paidItems: [UnpaidWidgetRow] = []
 }
 
 enum CycleCalculator {
@@ -108,6 +110,7 @@ enum CycleCalculator {
         let next = shiftMonth(year: year, month: month, delta: 1)
 
         var unpaidRows: [UnpaidWidgetRow] = []
+        var paidRows: [UnpaidWidgetRow] = []
 
         for card in cards {
             if card.createdCycle <= prev.key && !isPaid(cardId: card.id, cycleKey: prev.key, payments: payments) {
@@ -130,8 +133,14 @@ enum CycleCalculator {
             let nextDiff = diffDays(from: referenceDate, to: nextDue)
             if currDiff < 0 && nextDiff <= 10 && !isPaid(cardId: card.id, cycleKey: next.key, payments: payments) {
                 unpaidRows.append(makeRow(card: card, due: nextDue, daysRemaining: nextDiff))
+                continue
             }
+
+            // Paid for this cycle: keep showing the countdown to the next cycle's due date
+            paidRows.append(makeRow(card: card, due: nextDue, daysRemaining: nextDiff, isPaid: true))
         }
+
+        paidRows.sort { $0.daysRemaining < $1.daysRemaining }
 
         unpaidRows.sort { $0.daysRemaining < $1.daysRemaining }
         let overdueCount = unpaidRows.filter { $0.daysRemaining < 0 }.count
@@ -141,16 +150,19 @@ enum CycleCalculator {
             totalCards: cards.count,
             unpaidCount: unpaidRows.count,
             overdueCount: overdueCount,
-            items: unpaidRows
+            items: unpaidRows,
+            paidItems: paidRows
         )
     }
 
-    private static func makeRow(card: SharedCreditCard, due: Date, daysRemaining: Int) -> UnpaidWidgetRow {
+    private static func makeRow(card: SharedCreditCard, due: Date, daysRemaining: Int, isPaid: Bool = false) -> UnpaidWidgetRow {
         let cal = Calendar.current
         let m = cal.component(.month, from: due)
         let d = cal.component(.day, from: due)
         let countdown: String
-        if daysRemaining < 0 {
+        if isPaid {
+            countdown = daysRemaining <= 0 ? "下期今日到期" : "下期尚餘 \(daysRemaining) 日"
+        } else if daysRemaining < 0 {
             countdown = "已逾期 \(abs(daysRemaining)) 日"
         } else if daysRemaining == 0 {
             countdown = "今日到期！"
@@ -252,7 +264,7 @@ struct SmallCardDueView: View {
         if entry.unpaidCount == 0 {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text("卡數提提你")
+                    Text("清卡夫")
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -261,14 +273,23 @@ struct SmallCardDueView: View {
                         .foregroundStyle(.green)
                 }
                 Spacer()
-                Text("本月已找清")
-                    .font(.headline.bold())
-                    .foregroundStyle(.green)
-                Text("共 \(entry.totalCards) 張卡已還款")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                if let nextUp = entry.paidItems.first {
+                    Text(nextUp.countdownText)
+                        .font(.headline.bold())
+                        .foregroundStyle(.green)
+                    Text("\(nextUp.bank) \(nextUp.name)")
+                        .font(.caption.bold())
+                        .lineLimit(1)
+                    Text("下期還款日 \(nextUp.dueDateLabel)")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("本月已找清")
+                        .font(.headline.bold())
+                        .foregroundStyle(.green)
+                }
                 Spacer()
-                Text("下月自動重設提醒")
+                Text("共 \(entry.totalCards) 張卡今期已還")
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
             }
@@ -367,26 +388,52 @@ struct MediumCardDueView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 5))
                 }
                 Spacer()
-                Text(entry.unpaidCount == 0 ? "0 張未還" : "共 \(entry.unpaidCount) 張待還")
+                Text(entry.unpaidCount == 0 ? "✓ 今期已全部還清" : "共 \(entry.unpaidCount) 張待還")
                     .font(.caption2)
                     .foregroundStyle(entry.unpaidCount == 0 ? .green : .secondary)
             }
 
             if entry.unpaidCount == 0 {
-                Spacer()
-                HStack {
+                if entry.paidItems.isEmpty {
                     Spacer()
-                    VStack(spacing: 4) {
+                    HStack {
+                        Spacer()
                         Text("🎉 今期所有信用卡均已還款！")
                             .font(.subheadline.bold())
                             .foregroundStyle(.green)
-                        Text("下月新帳單週期會自動重設為「尚未還款」")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                        Spacer()
                     }
                     Spacer()
+                } else {
+                    VStack(spacing: 5) {
+                        ForEach(Array(entry.paidItems.prefix(3))) { item in
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(Color(hex: item.colorHex))
+                                    .frame(width: 8, height: 8)
+                                Text("\(item.bank) \(item.name)")
+                                    .font(.caption.bold())
+                                    .lineLimit(1)
+                                Spacer()
+                                Text("\(item.dueDateLabel)到期")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                                Text("✓ \(item.countdownText)")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Color.green.opacity(0.16))
+                                    .foregroundStyle(.green)
+                                    .clipShape(RoundedRectangle(cornerRadius: 5))
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 5)
+                            .background(Color.secondary.opacity(0.09))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                    }
+                    Spacer(minLength: 0)
                 }
-                Spacer()
             } else {
                 VStack(spacing: 5) {
                     ForEach(pageItems) { item in
@@ -468,7 +515,7 @@ struct CardDueWidget: Widget {
             CardDueWidgetEntryView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("卡數提提你")
+        .configurationDisplayName("清卡夫")
         .description("列出尚未還款信用卡及剩餘到期日數（逾期紅字警示），每月自動重設。")
         .supportedFamilies([.systemSmall, .systemMedium])
     }

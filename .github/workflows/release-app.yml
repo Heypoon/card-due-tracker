@@ -42,7 +42,7 @@ jobs:
               <meta name="apple-mobile-web-app-capable" content="yes" />
               <meta name="mobile-web-app-capable" content="yes" />
               <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-              <meta name="apple-mobile-web-app-title" content="卡數提提你" />
+              <meta name="apple-mobile-web-app-title" content="清卡夫" />
             `;
             html = html.replace("</head>", pwaTags + "</head>");
             fs.writeFileSync("dist/index.html", html);
@@ -107,5 +107,5 @@ jobs:
         run: |
           gh release delete latest-apk --yes --cleanup-tag || true
           gh release create latest-apk ./card-due-tracker.apk \
-            --title "卡數提提你 Android 安裝包 (含桌面 Widget)" \
-            --notes "📱 Android 電話直接點擊下方 **card-due-tracker.apk** 即可下載安裝！安裝後長按手機桌面 → 小工具 (Widgets) → 即可加入小尺寸(2×2)或中尺寸(4×2)「卡數提提你」Widget。"
+            --title "清卡夫 Android 安裝包 (含桌面 Widget)" \
+            --notes "📱 Android 電話直接點擊下方 **card-due-tracker.apk** 即可下載安裝！安裝後長按手機桌面 → 小工具 (Widgets) → 即可加入小尺寸(2×2)或中尺寸(4×2)「清卡夫」Widget。"

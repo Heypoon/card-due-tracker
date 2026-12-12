@@ -114,9 +114,9 @@ export function buildStripCardItems(
       bank: p.card.bank,
       name: p.card.name,
       color: resolved.primaryColor,
-      dueDateLabel: p.nextDueDateLabel,
-      countdownText: '已還',
-      daysRemaining: 99,
+      dueDateLabel: `下期 ${p.nextDueDateLabel}`,
+      countdownText: `尚餘 ${Math.max(0, p.nextDaysRemaining)} 日`,
+      daysRemaining: p.nextDaysRemaining,
       isPaid: true,
       cardImage: resolved.source,
       badgeText: resolved.badgeText,
@@ -175,6 +175,7 @@ function getUrgencyColors(item: WidgetCardItem, palette: ReturnType<typeof getPa
 
 export function CardDueSmallWidget({ payload, theme = 'light' }: WidgetProps): React.JSX.Element {
   const p = getPalette(theme);
+  const nextUp = payload.paidItems?.[0];
 
   if (payload.unpaidCount === 0) {
     return (
@@ -200,20 +201,30 @@ export function CardDueSmallWidget({ payload, theme = 'light' }: WidgetProps): R
             alignItems: 'center',
           }}
         >
-          <TextWidget text="卡數提提你" style={{ fontSize: 12, fontWeight: '600', color: p.textMuted }} />
+          <TextWidget text="清卡夫" style={{ fontSize: 12, fontWeight: '600', color: p.textMuted }} />
           <TextWidget text="✓ 已清還" style={{ fontSize: 12, fontWeight: 'bold', color: p.successText }} />
         </FlexWidget>
 
-        <FlexWidget style={{ flexDirection: 'column', flexGap: 4 }}>
+        {nextUp ? (
+          <FlexWidget style={{ flexDirection: 'column', flexGap: 3 }}>
+            <TextWidget text={nextUp.countdownText} style={{ fontSize: 17, fontWeight: 'bold', color: p.successText }} />
+            <TextWidget
+              text={`${nextUp.bank} ${nextUp.name}`}
+              style={{ fontSize: 12, fontWeight: 'bold', color: p.textPrimary }}
+              maxLines={1}
+              truncate="END"
+            />
+            <TextWidget text={`下期還款日 ${nextUp.dueDateLabel}`} style={{ fontSize: 11, color: p.textMuted }} />
+          </FlexWidget>
+        ) : (
           <TextWidget text="本月已找清" style={{ fontSize: 18, fontWeight: 'bold', color: p.successText }} />
-          <TextWidget
-            text={`共 ${payload.totalCards} 張卡已完成還款`}
-            style={{ fontSize: 12, color: p.textMuted }}
-            maxLines={2}
-          />
-        </FlexWidget>
+        )}
 
-        <TextWidget text="下月自動重設提醒" style={{ fontSize: 11, color: p.textMuted }} />
+        <TextWidget
+          text={`共 ${payload.totalCards} 張卡今期已還`}
+          style={{ fontSize: 11, color: p.textMuted }}
+          maxLines={1}
+        />
       </FlexWidget>
     );
   }
@@ -332,6 +343,7 @@ export function CardDueSmallWidget({ payload, theme = 'light' }: WidgetProps): R
 
 export function CardDueMediumWidget({ payload, theme = 'light' }: WidgetProps): React.JSX.Element {
   const p = getPalette(theme);
+  const paidPreview = (payload.paidItems ?? []).slice(0, 3);
 
   if (payload.unpaidCount === 0) {
     return (
@@ -358,19 +370,48 @@ export function CardDueMediumWidget({ payload, theme = 'light' }: WidgetProps): 
           }}
         >
           <TextWidget text="信用卡待還清單" style={{ fontSize: 13, fontWeight: 'bold', color: p.textPrimary }} />
-          <TextWidget text="0 張未還" style={{ fontSize: 12, fontWeight: 'bold', color: p.successText }} />
+          <TextWidget text="✓ 今期已全部還清" style={{ fontSize: 12, fontWeight: 'bold', color: p.successText }} />
         </FlexWidget>
 
-        <FlexWidget style={{ flexDirection: 'column', alignItems: 'center', flexGap: 4 }}>
-          <TextWidget
-            text="🎉 今期所有信用卡均已還款！"
-            style={{ fontSize: 15, fontWeight: 'bold', color: p.successText }}
-          />
-          <TextWidget
-            text="踏入下月新帳單週期時，各卡會自動重設為「尚未還款」"
-            style={{ fontSize: 12, color: p.textMuted }}
-          />
-        </FlexWidget>
+        {paidPreview.length > 0 ? (
+          <FlexWidget style={{ width: 'match_parent', flexDirection: 'column', flexGap: 4 }}>
+            {paidPreview.map((item) => (
+              <FlexWidget
+                key={item.id}
+                style={{
+                  width: 'match_parent',
+                  backgroundColor: p.cardRow,
+                  borderRadius: 8,
+                  paddingHorizontal: 8,
+                  paddingVertical: 4,
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  borderLeftWidth: 3,
+                  borderLeftColor: toHex(item.color),
+                }}
+              >
+                <TextWidget
+                  text={`${item.bank} ${item.name}`}
+                  style={{ fontSize: 11, fontWeight: 'bold', color: p.textPrimary }}
+                  maxLines={1}
+                  truncate="END"
+                />
+                <TextWidget
+                  text={`${item.dueDateLabel} · ✓${item.countdownText}`}
+                  style={{ fontSize: 11, fontWeight: 'bold', color: p.successText }}
+                />
+              </FlexWidget>
+            ))}
+          </FlexWidget>
+        ) : (
+          <FlexWidget style={{ flexDirection: 'column', alignItems: 'center', flexGap: 4 }}>
+            <TextWidget
+              text="🎉 今期所有信用卡均已還款！"
+              style={{ fontSize: 15, fontWeight: 'bold', color: p.successText }}
+            />
+          </FlexWidget>
+        )}
 
         <TextWidget
           text={`共管理 ${payload.totalCards} 張信用卡`}
@@ -671,7 +712,7 @@ export function CardDueStripWidget({
                         }}
                       >
                         <TextWidget
-                          text={item.isPaid ? '✓已還' : item.countdownText}
+                          text={item.isPaid ? `✓${item.countdownText}` : item.countdownText}
                           style={{ fontSize: 9, fontWeight: 'bold', color: badgeFg }}
                         />
                       </FlexWidget>

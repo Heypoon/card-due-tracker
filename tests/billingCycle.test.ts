@@ -70,6 +70,13 @@ test('marking current month as paid records amount, removes card from widget, an
   assert.equal(decWidget.unpaidCount, 0);
   assert.equal(decWidget.items.length, 0);
 
+  // Paid cards keep showing the countdown to NEXT cycle's due date (Jan 15) instead of just "已還"
+  assert.equal(decStatus.nextDaysRemaining, 34);
+  assert.equal(decStatus.countdownText, '下期尚餘 34 日');
+  assert.equal(decWidget.paidItems?.length, 1);
+  assert.equal(decWidget.paidItems?.[0].countdownText, '下期尚餘 34 日');
+  assert.equal(decWidget.paidItems?.[0].dueDateLabel, '1月15日');
+
   // On Jan 1st of next month: automatically resets to unpaid for 2027-01 cycle!
   const janStatus = getCardCycleStatus(sampleCard, payments, parseYMD('2027-01-01'));
   assert.equal(janStatus.cycleKey, '2027-01');

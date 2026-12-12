@@ -1,4 +1,4 @@
-# 📱 卡數提提你 (CardDue Tracker) — 手機一鍵下載與安裝指南
+# 📱 清卡夫 (CardDue Tracker) — 手機一鍵下載與安裝指南
 
 專為經常忘記交卡數而設嘅信用卡還款提醒 App：
 - 桌面小/中尺寸 **Widget** 列出「尚未還款」信用卡及剩餘日數（逾期紅字警示）
@@ -16,7 +16,7 @@
 2. 下載完直接點擊檔案撳 **「安裝」**（如手機提示「允許從此來源安裝未知應用程式」，按允許即可）。
 3. **加入電話桌面 Widget**：
    - 喺 Android 電話桌面空白位 **長按** → 點選 **「小工具 (Widgets)」**
-   - 搵到 **「卡數提提你」**，揀 **小尺寸 (2×2)** 或 **中尺寸 (4×2)** 拖落桌面即完成！
+   - 搵到 **「清卡夫」**，揀 **小尺寸 (2×2)** 或 **中尺寸 (4×2)** 拖落桌面即完成！
 
 ---
 
@@ -29,7 +29,7 @@
    👉 **[https://heypoon.github.io/card-due-tracker/](https://heypoon.github.io/card-due-tracker/)**
 2. 點擊 Safari 底部中間嘅 **「分享」掣（方框向上箭嘴 ⬆️）**。
 3. 向下拉點選 **「加入主畫面 (Add to Home Screen)」** → 撳右上角 **「新增」**。
-4. 你部 iPhone 桌面就會出現 **「卡數提提你」App 圖示**，打開係全螢幕 App，所有信用卡同還款統計都會自動儲存在你部 iPhone 本機入面！
+4. 你部 iPhone 桌面就會出現 **「清卡夫」App 圖示**，打開係全螢幕 App，所有信用卡同還款統計都會自動儲存在你部 iPhone 本機入面！
 
 ### 選項 B：安裝包含「iPhone 原生桌面 WidgetKit 小工具 + 推送通知」完整版（需 Mac 電腦）
 如果你想喺 iPhone 桌面擺放 iOS 原生小/中尺寸 Widget：
@@ -39,7 +39,7 @@
    npm install --legacy-peer-deps
    npx expo prebuild --platform ios
    ```
-3. 用免費 **Xcode** 打開 `ios` 資料夾入面嘅 `.xcworkspace`，用充電線連住你部 iPhone，撳左上角 **▶ Play** 掣即可裝落 iPhone。之後長按 iPhone 桌面 → 左上角 **「＋」** → 搜尋 **「卡數提提你」** 即可加入小/中尺寸桌面 Widget！
+3. 用免費 **Xcode** 打開 `ios` 資料夾入面嘅 `.xcworkspace`，用充電線連住你部 iPhone，撳左上角 **▶ Play** 掣即可裝落 iPhone。之後長按 iPhone 桌面 → 左上角 **「＋」** → 搜尋 **「清卡夫」** 即可加入小/中尺寸桌面 Widget！
 
 ---
 
