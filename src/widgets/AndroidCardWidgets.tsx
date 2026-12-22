@@ -387,16 +387,19 @@ export function CardDueMediumWidget({ payload, theme = 'light' }: WidgetProps): 
                   flexDirection: 'row',
                   justifyContent: 'space-between',
                   alignItems: 'center',
+                  flexGap: 6,
                   borderLeftWidth: 3,
                   borderLeftColor: toHex(item.color),
                 }}
               >
-                <TextWidget
-                  text={`${item.bank} ${item.name}`}
-                  style={{ fontSize: 11, fontWeight: 'bold', color: p.textPrimary }}
-                  maxLines={1}
-                  truncate="END"
-                />
+                <FlexWidget style={{ flex: 1, paddingRight: 6 }}>
+                  <TextWidget
+                    text={`${item.bank} ${item.name}`}
+                    style={{ fontSize: 11, fontWeight: 'bold', color: p.textPrimary }}
+                    maxLines={1}
+                    truncate="END"
+                  />
+                </FlexWidget>
                 <TextWidget
                   text={`${item.dueDateLabel} · ✓${item.countdownText}`}
                   style={{ fontSize: 11, fontWeight: 'bold', color: p.successText }}
@@ -546,7 +549,7 @@ export function CardDueMediumWidget({ payload, theme = 'light' }: WidgetProps): 
 
 /**
  * 4x1 Android Home Screen Widget
- * Uses native scrollable ListWidget (no buttons) displaying ALL cards with real card face thumbnails (2 cards per row).
+ * Uses native scrollable ListWidget displaying ALL cards (1 card per row) with real card face thumbnails so dates never clip.
  */
 export function CardDueStripWidget({
   allCards,
@@ -582,12 +585,6 @@ export function CardDueStripWidget({
     );
   }
 
-  // Group into pairs (2 cards side-by-side per scrollable row)
-  const rows: StripCardItem[][] = [];
-  for (let i = 0; i < allCards.length; i += 2) {
-    rows.push(allCards.slice(i, i + 2));
-  }
-
   return (
     <FlexWidget
       style={{
@@ -607,123 +604,111 @@ export function CardDueStripWidget({
           width: 'match_parent',
         }}
       >
-        {rows.map((pair, rowIndex) => (
-          <FlexWidget
-            key={`row_${rowIndex}`}
-            style={{
-              width: 'match_parent',
-              flexDirection: 'row',
-              alignItems: 'center',
-              flexGap: 6,
-              paddingVertical: 3,
-            }}
-          >
-            {pair.map((item) => {
-              const badgeBg = item.isPaid
-                ? p.successBg
-                : item.daysRemaining <= 0
-                ? p.dangerBg
-                : item.daysRemaining <= 3
-                ? p.warnBg
-                : p.neutralPillBg;
-              const badgeFg = item.isPaid
-                ? p.successText
-                : item.daysRemaining <= 0
-                ? p.dangerText
-                : item.daysRemaining <= 3
-                ? p.warnText
-                : p.textPrimary;
+        {allCards.map((item) => {
+          const badgeBg = item.isPaid
+            ? p.successBg
+            : item.daysRemaining <= 0
+            ? p.dangerBg
+            : item.daysRemaining <= 3
+            ? p.warnBg
+            : p.neutralPillBg;
+          const badgeFg = item.isPaid
+            ? p.successText
+            : item.daysRemaining <= 0
+            ? p.dangerText
+            : item.daysRemaining <= 3
+            ? p.warnText
+            : p.textPrimary;
 
-              return (
-                <FlexWidget
-                  key={item.id}
-                  clickAction="OPEN_APP"
-                  style={{
-                    flex: 1,
-                    backgroundColor: p.cardRow,
-                    borderRadius: 11,
-                    paddingHorizontal: 7,
-                    paddingVertical: 6,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    flexGap: 7,
-                  }}
-                >
-                  {/* 真實信用卡縮圖（無圖片時顯示銀行色塊標誌） */}
-                  {item.cardImage ? (
-                    <ImageWidget
-                      image={item.cardImage}
-                      imageWidth={44}
-                      imageHeight={28}
-                      radius={5}
-                    />
-                  ) : (
-                    <FlexWidget
-                      style={{
-                        width: 44,
-                        height: 28,
-                        borderRadius: 5,
-                        backgroundColor: toHex(item.color),
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <TextWidget
-                        text={item.badgeText}
-                        style={{ fontSize: 9, fontWeight: 'bold', color: '#ffffff' }}
-                        maxLines={1}
-                      />
-                    </FlexWidget>
-                  )}
-
-                  {/* 卡名 + 到期日與狀態 */}
+          return (
+            <FlexWidget
+              key={item.id}
+              style={{
+                width: 'match_parent',
+                paddingVertical: 3,
+              }}
+            >
+              <FlexWidget
+                clickAction="OPEN_APP"
+                style={{
+                  width: 'match_parent',
+                  backgroundColor: p.cardRow,
+                  borderRadius: 12,
+                  paddingHorizontal: 10,
+                  paddingVertical: 7,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  flexGap: 10,
+                }}
+              >
+                {/* 真實信用卡縮圖（無圖片時顯示銀行色塊標誌） */}
+                {item.cardImage ? (
+                  <ImageWidget
+                    image={item.cardImage}
+                    imageWidth={50}
+                    imageHeight={32}
+                    radius={5}
+                  />
+                ) : (
                   <FlexWidget
                     style={{
-                      flex: 1,
-                      flexDirection: 'column',
+                      width: 50,
+                      height: 32,
+                      borderRadius: 5,
+                      backgroundColor: toHex(item.color),
                       justifyContent: 'center',
-                      flexGap: 2,
+                      alignItems: 'center',
                     }}
                   >
                     <TextWidget
-                      text={`${item.bank} ${item.name}`}
-                      style={{ fontSize: 11, fontWeight: 'bold', color: p.textPrimary }}
+                      text={item.badgeText}
+                      style={{ fontSize: 10, fontWeight: 'bold', color: '#ffffff' }}
                       maxLines={1}
-                      truncate="END"
                     />
-                    <FlexWidget
-                      style={{
-                        width: 'match_parent',
-                        flexDirection: 'row',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <TextWidget
-                        text={item.dueDateLabel}
-                        style={{ fontSize: 10, color: p.textMuted }}
-                      />
-                      <FlexWidget
-                        style={{
-                          backgroundColor: badgeBg,
-                          paddingHorizontal: 5,
-                          paddingVertical: 1,
-                          borderRadius: 5,
-                        }}
-                      >
-                        <TextWidget
-                          text={item.isPaid ? `✓${item.countdownText}` : item.countdownText}
-                          style={{ fontSize: 9, fontWeight: 'bold', color: badgeFg }}
-                        />
-                      </FlexWidget>
-                    </FlexWidget>
                   </FlexWidget>
+                )}
+
+                {/* 卡名 + 到期日 */}
+                <FlexWidget
+                  style={{
+                    flex: 1,
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    flexGap: 2,
+                  }}
+                >
+                  <TextWidget
+                    text={`${item.bank} ${item.name}`}
+                    style={{ fontSize: 12, fontWeight: 'bold', color: p.textPrimary }}
+                    maxLines={1}
+                    truncate="END"
+                  />
+                  <TextWidget
+                    text={item.isPaid ? item.dueDateLabel : `${item.dueDateLabel}到期`}
+                    style={{ fontSize: 11, color: p.textMuted }}
+                    maxLines={1}
+                  />
                 </FlexWidget>
-              );
-            })}
-            {pair.length === 1 ? <FlexWidget style={{ flex: 1 }} /> : null}
-          </FlexWidget>
-        ))}
+
+                {/* 右側獨立倒數標籤（避免被長卡名或寬度截斷） */}
+                <FlexWidget
+                  style={{
+                    backgroundColor: badgeBg,
+                    paddingHorizontal: 8,
+                    paddingVertical: 4,
+                    borderRadius: 8,
+                  }}
+                >
+                  <TextWidget
+                    text={item.isPaid ? `✓${item.countdownText}` : item.countdownText}
+                    style={{ fontSize: 11, fontWeight: 'bold', color: badgeFg }}
+                    maxLines={1}
+                  />
+                </FlexWidget>
+              </FlexWidget>
+            </FlexWidget>
+          );
+        })}
       </ListWidget>
     </FlexWidget>
   );

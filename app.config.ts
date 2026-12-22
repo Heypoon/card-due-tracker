@@ -33,7 +33,7 @@ const androidWidgetConfig: WithAndroidWidgetsParams = {
       minHeight: '56dp',
       targetCellWidth: 4,
       targetCellHeight: 1,
-      resizeMode: 'horizontal',
+      resizeMode: 'horizontal|vertical',
       updatePeriodMillis: 1800000,
     },
   ],

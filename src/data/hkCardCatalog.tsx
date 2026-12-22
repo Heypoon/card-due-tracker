@@ -2,74 +2,21 @@ import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { CARD_FACE_IMAGES } from './cardFaceImages';
 import { HK_CARD_CATALOG_DATA } from './hkCardCatalogData';
-
-export interface HKCardPreset {
-  id: string;
-  bank: string;
-  bankShort: string;
-  name: string;
-  keywords: string[];
-  primaryColor: string;
-  secondaryColor: string;
-  accentColor: string;
-  textColor: string;
-  network: 'VISA' | 'MC' | 'UP' | 'AMEX';
-  badge: string;
-}
+import { matchHKCardFromCatalog, type HKCardPreset } from './hkCardMatcher';
 
 export const HK_CARD_CATALOG: HKCardPreset[] = HK_CARD_CATALOG_DATA;
 
 export const HK_BANK_LIST = Array.from(new Set(HK_CARD_CATALOG.map((c) => c.bank)));
 
-/** 根據銀行與卡名關鍵字自動配對香港信用卡樣式 */
 export function matchHKCardVisual(
   bank: string,
   name: string,
   fallbackColor = '#2563eb'
 ): HKCardPreset {
-  const combined = `${bank} ${name}`.toLowerCase().trim();
-  if (combined) {
-    let bestMatch: HKCardPreset | null = null;
-    let bestScore = 0;
-
-    for (const preset of HK_CARD_CATALOG) {
-      let score = 0;
-      for (const kw of preset.keywords) {
-        if (combined.includes(kw)) {
-          score += kw.length >= 4 ? 3 : 2;
-        }
-      }
-      if (bank.trim() && preset.bank.toLowerCase().includes(bank.trim().toLowerCase())) {
-        score += 2;
-      }
-      if (name.trim() && preset.name.toLowerCase().includes(name.trim().toLowerCase())) {
-        score += 5;
-      }
-      if (score > bestScore) {
-        bestScore = score;
-        bestMatch = preset;
-      }
-    }
-
-    if (bestMatch && bestScore >= 2) {
-      return bestMatch;
-    }
-  }
-
-  return {
-    id: 'custom',
-    bank: bank || '自訂銀行',
-    bankShort: (bank || 'CARD').slice(0, 4).toUpperCase(),
-    name: name || '信用卡',
-    keywords: [],
-    primaryColor: fallbackColor,
-    secondaryColor: '#0f172a',
-    accentColor: '#ffffff',
-    textColor: '#ffffff',
-    network: 'VISA',
-    badge: (bank || 'CARD').slice(0, 4).toUpperCase(),
-  };
+  return matchHKCardFromCatalog(HK_CARD_CATALOG, bank, name, fallbackColor);
 }
+
+export { type HKCardPreset };
 
 /** 迷你／預覽信用卡視覺元件（優先顯示真實卡面圖片，無圖片時自動降級為銀行專屬配色卡面） */
 export function CreditCardVisual({
